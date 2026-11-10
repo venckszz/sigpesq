@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block conteudo %}
+{% set args = request.args.to_dict() %}
+<div class="topo-lista anima">
+  <div>
+    <h1>{{ titulo }}</h1>
+    <div class="contagem">{{ total }} projeto{{ 's' if total != 1 }} encontrado{{ 's' if total != 1 }}</div>
+  </div>
+  <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap">
+    {% if not meus %}<a class="botao secundario pequeno" href="{{ url_for('publico.pesquisa', **filtros) }}">{{ icone('voltar', 16) }} Refinar pesquisa</a>{% endif %}
+    <div class="ordenar" data-ordenar>
+      <button type="button" class="botao ordenar-botao" aria-haspopup="true" aria-expanded="false">
+        {{ icone('lista', 18) }} {{ ordenacoes.get(ordem, ordenacoes['titulo'])[0] }}
+      </button>
+      <ul class="ordenar-menu" role="menu">
+        {% for chave, (rotulo, _) in ordenacoes.items() %}
+          {% set _ = args.update(ordem=chave, pagina=1) %}
+          <li role="none"><a role="menuitem" href="{{ url_for(endpoint, **args) }}" {{ 'aria-current=true' if chave == ordem }}>{{ rotulo }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+
+{% if projetos %}
+<div class="lista-projetos">
+  {% for p in projetos %}
+  <article class="card-projeto anima {{ p.situacao }} {{ '' if p.ativo else 'inativo' }}" style="--i:{{ loop.index0 }}">
+    <a href="{{ url_for('publico.projeto', codigo=p.codigo_projeto) }}" style="position:absolute; inset:0; z-index:1" aria-label="Abrir {{ p.titulo_projeto }}"></a>
+    <span class="rotulo">Título do projeto</span>
+    <h2>{{ p.titulo_projeto }}{% if not p.ativo %}<span class="selo">Inativo</span>{% endif %}</h2>
+    <div class="meta">
+      <div><span class="rotulo">Código</span><div class="valor">{{ p.codigo_projeto }}</div></div>
+      <div><span class="rotulo">Situação</span><div class="valor">{{ p.situacao|situacao }}</div></div>
+      <div><span class="rotulo">Coordenador</span><div class="valor">{{ p.coordenador|upper }}</div></div>
+    </div>
+    {% if p.editavel %}
+      <a class="icone-botao editar" style="z-index:2" href="{{ url_for('admin.editar_projeto', codigo=p.codigo_projeto) }}" title="Editar projeto" aria-label="Editar {{ p.titulo_projeto }}">{{ icone('lapis', 18) }}</a>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
+
+{% if paginas > 1 %}
+<nav class="paginacao" aria-label="Paginação">
+  {% for n in range(1, paginas + 1) %}
+    {% set _ = args.update(ordem=ordem, pagina=n) %}
+    {% if n == pagina %}<span class="atual" aria-current="page">{{ n }}</span>
+    {% else %}<a href="{{ url_for(endpoint, **args) }}">{{ n }}</a>{% endif %}
+  {% endfor %}
+</nav>
+{% endif %}
+{% else %}
+<div class="vazio anima">
+  {{ icone('vazio', 64) }}
+  <p>Nenhum projeto encontrado{{ ' para os filtros informados' if not meus }}.</p>
+  {% if meus %}<a class="botao" href="{{ url_for('admin.novo_projeto') }}">{{ icone('mais') }} Adicionar projeto</a>
+  {% else %}<a class="botao" href="{{ url_for('publico.pesquisa') }}">Nova pesquisa</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

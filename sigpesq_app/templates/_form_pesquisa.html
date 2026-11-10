@@ -1,0 +1,30 @@
+{# Formulário "Pesquisar Projetos" (TELA_PESQUISA2). RF18: código, título/descrição, coordenador, situação, participante, agência #}
+<form class="cartao cartao-pesquisa" method="get" action="{{ url_for('publico.resultados') }}">
+  <div class="cartao-cabecalho">Pesquisar Projetos</div>
+  <div class="cartao-corpo">
+    <div class="grade">
+      <div><label class="rotulo" for="f-codigo">Código</label>
+        <input class="campo" id="f-codigo" name="codigo" value="{{ filtros.codigo }}" maxlength="8" placeholder="ex.: 2312"></div>
+      <div><label class="rotulo" for="f-coord">Coordenador</label>
+        <input class="campo" id="f-coord" name="coordenador" value="{{ filtros.coordenador }}" placeholder="Nome do docente"></div>
+      <div><label class="rotulo" for="f-situacao">Situação</label>
+        <select class="campo pill-select" id="f-situacao" name="situacao">
+          <option value="">Todas</option>
+          {% for valor, rotulo in SITUACOES.items() %}<option value="{{ valor }}" {{ 'selected' if filtros.situacao == valor }}>{{ rotulo }}</option>{% endfor %}
+        </select></div>
+      <div><label class="rotulo" for="f-titulo">Título ou descrição</label>
+        <input class="campo" id="f-titulo" name="titulo" value="{{ filtros.titulo }}" placeholder="Palavras do título"></div>
+      <div><label class="rotulo" for="f-part">Participante</label>
+        <input class="campo" id="f-part" name="participante" value="{{ filtros.participante }}" placeholder="Nome de quem participa"></div>
+      <div><label class="rotulo" for="f-agencia">Agência financiadora</label>
+        <select class="campo" id="f-agencia" name="agencia">
+          <option value="">Todas</option>
+          {% for a in agencias %}<option {{ 'selected' if filtros.agencia == a }}>{{ a }}</option>{% endfor %}
+        </select></div>
+    </div>
+    <div class="acoes">
+      <button type="reset" class="botao" data-limpar>LIMPAR</button>
+      <button type="submit" class="botao">PESQUISAR</button>
+    </div>
+  </div>
+</form>

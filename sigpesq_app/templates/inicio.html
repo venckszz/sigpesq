@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block titulo %}Início{% endblock %}
+{% block conteudo %}
+<h1 class="logotipo anima"><b>SIGPESQ</b><span>UFNES</span></h1>
+
+<div class="pesquisa-wrap" id="pesquisa-wrap">
+  <button type="button" class="botao grande pesquisa-gatilho anima" style="--i:2" data-abrir-pesquisa aria-controls="painel-pesquisa" aria-expanded="false">
+    {{ icone('busca', 26) }} Pesquisar Um Projeto
+  </button>
+  <div class="painel-expansivel" id="painel-pesquisa">
+    <div>{% include "_form_pesquisa.html" %}</div>
+  </div>
+</div>
+
+<p class="introducao anima" style="--i:4">
+  O SIGPesq reúne os projetos de pesquisa da UFNES em um só lugar: participantes, financiamentos
+  e produções científicas. Pesquise por código, título, coordenador, situação, participante ou agência.
+</p>
+{% endblock %}

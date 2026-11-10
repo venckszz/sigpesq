@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% set novo = dados.modo == 'novo' %}
+{% block titulo %}{{ 'Adicionar projeto' if novo else 'Editar projeto' }}{% endblock %}
+{% block conteudo %}
+<form class="form-projeto" id="form-projeto" novalidate
+      data-salvar="{{ url_for('admin.salvar_projeto') }}"
+      data-cancelar="{{ url_for('admin.meus_projetos') if novo else url_for('publico.projeto', codigo=dados.projeto.codigo_projeto) }}">
+
+  <div class="erros" id="caixa-erros" hidden><strong>Corrija os itens abaixo:</strong><ul></ul></div>
+
+  <section class="cartao anima">
+    <div class="projeto-cabecalho" style="padding-bottom:18px">
+      <h1 id="titulo-cabecalho">{{ 'Novo projeto' if novo else 'Projeto ' ~ dados.projeto.codigo_projeto ~ ' - ' ~ dados.projeto.titulo_projeto }}</h1>
+    </div>
+
+    {# ----------------------------------------------------- Informações #}
+    <div class="secao">
+      <h2>Informações</h2>
+      <div class="grade">
+        <div><label class="rotulo" for="codigo_projeto">Código do projeto</label>
+          <input class="campo" id="codigo_projeto" name="codigo_projeto" maxlength="8" required
+                 value="{{ dados.projeto.codigo_projeto }}" {{ 'readonly' if not novo }} placeholder="até 8 caracteres"></div>
+        <div><label class="rotulo" for="titulo_projeto">Título do Projeto</label>
+          <input class="campo" id="titulo_projeto" name="titulo_projeto" maxlength="255" required value="{{ dados.projeto.titulo_projeto }}"></div>
+        <div><label class="rotulo" for="cpf_coordenador">Coordenador (docente)</label>
+          <select class="campo" id="cpf_coordenador" name="cpf_coordenador" required>
+            <option value="">Selecione...</option>
+            {% for p in opcoes.participantes if p.tipo == 'Docente' and (p.ativo or p.cpf == dados.projeto.cpf_coordenador) %}
+              <option value="{{ p.cpf }}" {{ 'selected' if p.cpf == dados.projeto.cpf_coordenador }}>{{ p.nome }}</option>
+            {% endfor %}
+          </select></div>
+        <div><label class="rotulo" for="situacao">Situação</label>
+          <select class="campo" id="situacao" name="situacao" required>
+            {% for valor, rotulo in SITUACOES.items() %}<option value="{{ valor }}" {{ 'selected' if valor == dados.projeto.situacao }}>{{ rotulo }}</option>{% endfor %}
+          </select></div>
+        <div><label class="rotulo" for="data_inicio">Data de Início</label>
+          <input class="campo" type="date" id="data_inicio" name="data_inicio" required value="{{ dados.projeto.data_inicio }}"></div>
+        <div><label class="rotulo" for="data_fim">Data de Fim</label>
+          <input class="campo" type="date" id="data_fim" name="data_fim" required value="{{ dados.projeto.data_fim }}"></div>
+        <div class="largo"><label class="rotulo" for="descricao">Descrição</label>
+          <textarea class="campo" id="descricao" name="descricao" required>{{ dados.projeto.descricao }}</textarea></div>
+        {% if not novo %}
+        <div><label class="rotulo" for="ativo">Status do cadastro</label>
+          <select class="campo pill-select" id="ativo" name="ativo" style="width:auto">
+            <option value="1" {{ 'selected' if dados.projeto.ativo }}>Ativo</option>
+            <option value="0" {{ 'selected' if not dados.projeto.ativo }}>Inativo</option>
+          </select>
+          <div class="ajuda">Projetos inativos somem da consulta pública (nada é excluído).</div></div>
+        {% endif %}
+      </div>
+    </div>
+
+    {# ----------------------------------------------------- Equipe #}
+    <div class="secao">
+      <h2>Equipe de Participantes do Projeto</h2>
+      <p class="ajuda">O coordenador entra automaticamente na equipe. A data de entrada deve estar dentro do período do projeto.</p>
+      <div class="tabela-wrap">
+        <table class="tabela">
+          <thead><tr><th>Nome</th><th>Função</th><th>Classificação</th><th>Data entrada</th><th>Data saída</th><th>CPF</th><th>E-mail</th><th><span class="sr-only">Ações</span></th></tr></thead>
+          <tbody id="corpo-equipe"></tbody>
+        </table>
+      </div>
+      <div class="acoes" style="margin-top:16px"><button type="button" class="botao fantasma" id="add-membro">{{ icone('mais') }} Adicionar participante</button></div>
+      <p class="ajuda" style="text-align:center">Pessoa não está na lista? <a href="{{ url_for('cadastros.novo_participante') }}" target="_blank">Cadastre o participante</a> e recarregue a página.</p>
+    </div>
+
+    {# ----------------------------------------------------- Produções #}
+    <div class="secao">
+      <h2>Produções</h2>
+      <div id="lista-producoes"></div>
+      <div class="acoes" style="margin-top:6px"><button type="button" class="botao fantasma" id="add-producao">{{ icone('mais') }} Adicionar produção</button></div>
+    </div>
+
+    {# ----------------------------------------------------- Financiamento #}
+    <div class="secao">
+      <h2>Financiamento</h2>
+      <p class="ajuda">Um financiamento pode apoiar vários projetos; informe quanto dele vai para este projeto.</p>
+      <div class="tabela-wrap">
+        <table class="tabela">
+          <thead><tr><th>Financiamento</th><th>Valor total</th><th>Valor destinado a este projeto</th><th><span class="sr-only">Ações</span></th></tr></thead>
+          <tbody id="corpo-financiamentos"></tbody>
+        </table>
+      </div>
+      <div class="acoes" style="margin-top:16px"><button type="button" class="botao fantasma" id="add-financiamento">{{ icone('mais') }} Vincular financiamento</button></div>
+      <p class="ajuda" style="text-align:center">Financiamento novo? <a href="{{ url_for('cadastros.novo_financiamento') }}" target="_blank">Cadastre-o</a> e recarregue a página.</p>
+    </div>
+
+    {# ----------------------------------------------------- Administradores designados (RF19) #}
+    <div class="secao">
+      <h2>Administradores designados</h2>
+      <p class="ajuda">Somente os administradores marcados poderão alterar este projeto.</p>
+      <div class="lista-admins">
+        {% for a in opcoes.admins %}
+          <label><input type="checkbox" name="admins" value="{{ a.cpf }}" {{ 'checked' if a.cpf in dados.admins }}
+                 {{ 'disabled' if novo and a.cpf == g.admin.cpf }}> {{ a.nome }}{{ ' (você)' if a.cpf == g.admin.cpf }}</label>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <div class="acoes">
+    <a class="botao secundario" href="{{ url_for('admin.meus_projetos') if novo else url_for('publico.projeto', codigo=dados.projeto.codigo_projeto) }}">Cancelar</a>
+    <button type="submit" class="botao" id="botao-salvar">Salvar</button>
+  </div>
+</form>
+
+<template id="tpl-membro">
+  <tr class="linha-nova">
+    <td><select class="campo" data-c="cpf"></select></td>
+    <td><select class="campo" data-c="funcao">{% for f in FUNCOES %}<option value="{{ f }}">{{ f }}</option>{% endfor %}</select></td>
+    <td data-c="tipo">-</td>
+    <td><input class="campo" type="date" data-c="data_entrada"></td>
+    <td><input class="campo" type="date" data-c="data_saida" title="Deixe vazio se ainda participa"></td>
+    <td data-c="cpf_txt">-</td>
+    <td data-c="email">-</td>
+    <td><button type="button" class="icone-botao remover" data-remover title="Remover da equipe">{{ icone('x', 18) }}</button></td>
+  </tr>
+</template>
+
+<template id="tpl-producao">
+  <div class="bloco-producao linha-nova">
+    <div class="cabeca">
+      <strong data-c="rotulo">Nova produção</strong>
+      <span>
+        <label class="alternar" data-so-existente hidden><input type="checkbox" data-c="ativo" checked> Ativa</label>
+        <button type="button" class="icone-botao remover" data-remover data-so-nova title="Descartar produção">{{ icone('lixo', 18) }}</button>
+      </span>
+    </div>
+    <div class="grade">
+      <div><label class="rotulo">Título da Produção</label><input class="campo" data-c="titulo" maxlength="255"></div>
+      <div><label class="rotulo">Tipo da Produção</label>
+        <select class="campo" data-c="tipo"><option value="">Selecione...</option>
+          {% for valor, rotulo in TIPOS_PRODUCAO.items() %}<option value="{{ valor }}">{{ rotulo }}</option>{% endfor %}</select></div>
+      <div><label class="rotulo">Ano de publicação</label><input class="campo" type="number" min="1900" max="2100" data-c="ano" placeholder="ex.: 2026"></div>
+      <div><label class="rotulo">Meio de Divulgação</label><input class="campo" data-c="meio" maxlength="150" placeholder="revista, congresso, repositório..."></div>
+      <div class="largo"><label class="rotulo">Autores (participantes cadastrados)</label>
+        <div class="autores" data-c="autores"></div>
+        <div class="adicionar-autor"><select class="campo" data-c="novo_autor"><option value="">Adicionar autor...</option></select></div></div>
+    </div>
+  </div>
+</template>
+
+<template id="tpl-financiamento">
+  <tr class="linha-nova">
+    <td><select class="campo" data-c="id_financiamento" style="min-width:260px"></select></td>
+    <td class="num" data-c="total">-</td>
+    <td><input class="campo" data-c="valor_destinado" inputmode="decimal" placeholder="0,00"><div class="disponivel" data-c="disponivel"></div></td>
+    <td><button type="button" class="icone-botao remover" data-remover title="Desvincular">{{ icone('x', 18) }}</button></td>
+  </tr>
+</template>
+
+<script type="application/json" id="dados-form">{{ {'dados': dados, 'opcoes': opcoes, 'tipos': TIPOS_PARTICIPANTE}|tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/projeto_form.js') }}"></script>{% endblock %}

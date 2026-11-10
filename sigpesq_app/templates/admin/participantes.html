@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block titulo %}Participantes{% endblock %}
+{% block conteudo %}
+<div class="topo-lista anima">
+  <div><h1>Participantes</h1><div class="contagem neutra">{{ participantes|length }} cadastrado{{ 's' if participantes|length != 1 }}</div></div>
+  <a class="botao" href="{{ url_for('cadastros.novo_participante') }}">{{ icone('mais') }} Novo participante</a>
+</div>
+
+<form class="cartao anima" style="--i:1; margin-bottom:22px" method="get">
+  <div class="cartao-corpo grade tres" style="align-items:end; padding-top:20px; padding-bottom:20px">
+    <div><label class="rotulo" for="busca">Nome, CPF ou e-mail</label><input class="campo" id="busca" name="busca" value="{{ busca }}"></div>
+    <div><label class="rotulo" for="tipo">Tipo</label>
+      <select class="campo" id="tipo" name="tipo" data-enviar-ao-mudar><option value="">Todos</option>
+        {% for v, r in TIPOS_PARTICIPANTE.items() %}<option value="{{ v }}" {{ 'selected' if v == tipo }}>{{ r }}</option>{% endfor %}</select></div>
+    <div><button class="botao" type="submit">{{ icone('busca', 18) }} Filtrar</button></div>
+  </div>
+</form>
+
+<div class="tabela-wrap anima" style="--i:2">
+  <table class="tabela">
+    <thead><tr><th>Nome</th><th>Tipo</th><th>CPF</th><th>E-mail institucional</th><th class="num">Projetos</th><th>Status</th><th><span class="sr-only">Ações</span></th></tr></thead>
+    <tbody>
+    {% for p in participantes %}
+      <tr class="anima" style="--i:{{ [loop.index0, 12]|min }}">
+        <td>{{ p.nome }}</td><td>{{ p.tipo|tipo_participante }}</td><td>{{ p.cpf|cpf }}</td>
+        <td>{{ p.email_institucional }}</td><td class="num">{{ p.n_projetos }}</td>
+        <td>{% if p.ativo %}<span class="selo ok">Ativo</span>{% else %}<span class="selo">Inativo</span>{% endif %}</td>
+        <td><a class="icone-botao" href="{{ url_for('cadastros.editar_participante', cpf=p.cpf) }}" title="Editar" aria-label="Editar {{ p.nome }}">{{ icone('lapis', 16) }}</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="vazio">Nenhum participante encontrado.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

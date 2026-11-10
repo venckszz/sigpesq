@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titulo %}Login{% endblock %}
+{% block conteudo %}
+<div class="login-cartao">
+  <form class="login-form" method="post" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <h1 class="logotipo"><b>SIGPESQ</b><span>UFNES</span></h1>
+    <div class="campo-grupo">
+      <label class="rotulo" for="email">Email</label>
+      <input class="campo caixa" id="email" name="email" type="email" value="{{ email }}" placeholder="Digite seu email" autocomplete="username" required autofocus>
+    </div>
+    <div class="campo-grupo">
+      <label class="rotulo" for="senha">Senha</label>
+      <input class="campo caixa" id="senha" name="senha" type="password" placeholder="Digite sua senha" autocomplete="current-password" required>
+    </div>
+    <button type="button" class="link-discreto" data-alternar="#dica-senha" aria-expanded="false">Esqueci a senha</button>
+    <div class="dica-senha" id="dica-senha"><div><p>Procure a equipe de TI do SIGPesq: a senha é redefinida pelo comando <code>flask criar-admin</code>.</p></div></div>
+    <button type="submit" class="botao">Entrar</button>
+  </form>
+  <div class="login-imagem" aria-hidden="true">
+    <div class="padrao"></div>
+    <img src="{{ url_for('static', filename='img/login.jpg') }}" alt="" onerror="this.remove()">
+  </div>
+</div>
+{% endblock %}

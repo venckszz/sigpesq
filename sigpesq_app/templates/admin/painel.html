@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block titulo %}Painel{% endblock %}
+{% block conteudo %}
+<h1 class="logotipo anima"><b>SIGPESQ</b><span>UFNES</span></h1>
+
+<nav class="menu-inicial" aria-label="Ações do administrador">
+  <a class="botao grande" style="--i:0" href="{{ url_for('publico.pesquisa') }}">{{ icone('busca', 26) }} Pesquisar Um Projeto</a>
+  <a class="botao grande" style="--i:1" href="{{ url_for('admin.meus_projetos') }}">{{ icone('pasta', 26) }} Meus Projetos</a>
+  <a class="botao grande" style="--i:2" href="{{ url_for('admin.novo_projeto') }}">{{ icone('mais', 26) }} Adicionar Projeto</a>
+  <div class="menu-secundario">
+    <a class="botao" style="--i:3" href="{{ url_for('cadastros.participantes') }}">{{ icone('pessoas') }} Participantes</a>
+    <a class="botao" style="--i:4" href="{{ url_for('cadastros.financiamentos') }}">{{ icone('moeda') }} Financiamentos</a>
+  </div>
+</nav>
+
+<p class="introducao anima" style="--i:6">
+  Olá, {{ g.admin.nome.split(' ')[0] }}. Você pode alterar apenas os projetos aos quais foi designado.
+  Participantes e financiamentos são compartilhados entre os projetos.
+</p>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block titulo %}{{ projeto.titulo_projeto }}{% endblock %}
+{% block conteudo %}
+{% set abas = [('informacoes', 'Informações'), ('equipe', 'Equipe'), ('producoes', 'Produções'), ('financiamento', 'Financiamento')] %}
+{% set aba_ativa = aba if aba in abas|map('first')|list else 'informacoes' %}
+
+{% if editavel or g.admin %}
+<div class="acoes-topo anima">
+  {% if g.admin %}<a class="botao secundario pequeno" href="{{ url_for('admin.meus_projetos') }}">{{ icone('voltar', 16) }} Meus projetos</a>{% endif %}
+  {% if editavel %}<a class="botao pequeno" href="{{ url_for('admin.editar_projeto', codigo=projeto.codigo_projeto) }}">{{ icone('lapis', 16) }} Editar projeto</a>{% endif %}
+</div>
+{% endif %}
+
+<section class="cartao anima" style="--i:1" data-abas>
+  <div class="projeto-cabecalho">
+    <h1>Projeto {{ projeto.codigo_projeto }} - {{ projeto.titulo_projeto }}</h1>
+    <div class="selos">{% if not projeto.ativo %}<span class="selo">Inativo</span>{% endif %}</div>
+    <div class="abas" role="tablist">
+      {% for chave, rotulo in abas %}
+        <button class="aba" role="tab" id="aba-{{ chave }}" aria-controls="painel-{{ chave }}"
+                aria-selected="{{ 'true' if chave == aba_ativa else 'false' }}" data-aba="{{ chave }}"
+                tabindex="{{ '0' if chave == aba_ativa else '-1' }}">{{ rotulo }}</button>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="projeto-corpo">
+    {# --- Informações --- #}
+    <div class="painel-aba info" role="tabpanel" id="painel-informacoes" aria-labelledby="aba-informacoes" {{ 'hidden' if aba_ativa != 'informacoes' }}>
+      <div class="grade">
+        <div><span class="rotulo">Código do projeto</span><div class="valor">{{ projeto.codigo_projeto }}</div></div>
+        <div><span class="rotulo">Título do Projeto</span><div class="valor">{{ projeto.titulo_projeto }}</div></div>
+        <div><span class="rotulo">Coordenador</span><div class="valor">{{ projeto.coordenador }}</div></div>
+        <div><span class="rotulo">Situação</span><div class="valor">{{ projeto.situacao|situacao }}</div></div>
+        <div><span class="rotulo">Data de Início</span><div class="valor">{{ projeto.data_inicio|data_br }}</div></div>
+        <div><span class="rotulo">Data de Fim</span><div class="valor">{{ projeto.data_fim|data_br }}</div></div>
+        <div class="largo"><span class="rotulo">Descrição</span><div class="texto-longo">{{ projeto.descricao }}</div></div>
+      </div>
+    </div>
+
+    {# --- Equipe (RF11). RNF04: CPF e e-mail só para administradores --- #}
+    <div class="painel-aba" role="tabpanel" id="painel-equipe" aria-labelledby="aba-equipe" {{ 'hidden' if aba_ativa != 'equipe' }}>
+      <h2>Equipe de Participantes do Projeto</h2>
+      {% if equipe %}
+      <div class="tabela-wrap">
+        <table class="tabela">
+          <thead><tr><th>Nome</th><th>Função</th><th>Classificação</th><th>Data entrada</th><th>Data saída</th>
+            {% if g.admin %}<th>CPF</th><th>E-mail</th>{% endif %}</tr></thead>
+          <tbody>
+          {% for m in equipe %}
+            <tr><td>{{ m.nome }}</td><td>{{ m.funcao }}</td><td>{{ m.tipo|tipo_participante }}</td>
+              <td>{{ m.data_entrada|data_br }}</td><td>{{ m.data_saida|data_br if m.data_saida else 'Atual' }}</td>
+              {% if g.admin %}<td>{{ m.cpf|cpf }}</td><td><a href="mailto:{{ m.email_institucional }}">{{ m.email_institucional }}</a></td>{% endif %}</tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="ajuda">{{ equipe|length }} participante{{ 's' if equipe|length != 1 }}.{% if not g.admin %} CPF e e-mail não são exibidos na consulta pública (LGPD).{% endif %}</p>
+      {% else %}<p class="vazio">Nenhum participante vinculado.</p>{% endif %}
+    </div>
+
+    {# --- Produções (RF12) --- #}
+    <div class="painel-aba info" role="tabpanel" id="painel-producoes" aria-labelledby="aba-producoes" {{ 'hidden' if aba_ativa != 'producoes' }}>
+      {% for prod in producoes %}
+        <div class="item-lista grade">
+          <div><span class="rotulo">Título da Produção</span><div class="titulo-item">{{ prod.titulo_producao }}</div></div>
+          <div><span class="rotulo">Tipo da Produção</span><div class="valor">{{ prod.tipo_producao|tipo_producao }}</div></div>
+          <div><span class="rotulo">Ano de publicação</span><div class="valor">{{ prod.ano_publicacao }}</div></div>
+          <div><span class="rotulo">Meio de Divulgação</span><div class="valor">{{ prod.meio_divulgacao }}</div></div>
+          <div class="largo"><span class="rotulo">Autores</span>
+            <div class="autores">{% for a in prod.autores %}<span class="chip so-leitura">{{ a.nome }}</span>{% endfor %}</div></div>
+        </div>
+      {% else %}<p class="vazio">Nenhuma produção científica registrada.</p>{% endfor %}
+    </div>
+
+    {# --- Financiamento --- #}
+    <div class="painel-aba info" role="tabpanel" id="painel-financiamento" aria-labelledby="aba-financiamento" {{ 'hidden' if aba_ativa != 'financiamento' }}>
+      {% for f in financiamentos %}
+        <div class="item-lista grade">
+          <div><span class="rotulo">Agência</span><div class="valor">{{ f.agencia }}</div></div>
+          <div><span class="rotulo">Tipo de fomento</span><div class="valor">{{ f.tipo_fomento }}</div></div>
+          <div><span class="rotulo">Valor destinado a este projeto</span><div class="valor">{{ f.valor_destinado|moeda }}</div></div>
+          <div><span class="rotulo">Valor total do financiamento</span><div class="valor">{{ f.valor_total|moeda }}</div></div>
+          <div><span class="rotulo">Data de Início</span><div class="valor">{{ f.data_inicio|data_br }}</div></div>
+          <div><span class="rotulo">Data de Fim</span><div class="valor">{{ f.data_fim|data_br }}</div></div>
+          {% if f.programa %}<div class="largo"><span class="rotulo">Programa</span><div class="valor">{{ f.programa }}</div></div>{% endif %}
+        </div>
+      {% else %}<p class="vazio">Este projeto não possui financiamento.</p>{% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}
