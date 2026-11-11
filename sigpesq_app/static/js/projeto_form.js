@@ -9,24 +9,16 @@
   const { dados, opcoes, tipos } = JSON.parse($("#dados-form").textContent);
   const novo = dados.modo === "novo";
   const pessoas = new Map(opcoes.participantes.map((p) => [p.cpf, p]));
-  const financiamentos = new Map(opcoes.financiamentos.map((f) => [String(f.id_financiamento), f]));
-  const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
   const corpoEquipe = $("#corpo-equipe");
   const listaProducoes = $("#lista-producoes");
-  const corpoFin = $("#corpo-financiamentos");
+  const listaFin = $("#lista-financiamentos");
   const selCoord = $("#cpf_coordenador");
   const dataInicio = $("#data_inicio");
 
   const clonar = (id) => $("#" + id).content.firstElementChild.cloneNode(true);
   const c = (raiz, nome) => raiz.querySelector(`[data-c="${nome}"]`);
   const formatarCpf = (cpf) => cpf ? cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4") : "-";
-  const paraNumero = (texto) => {
-    let t = String(texto || "").replace(/[R$\s]/g, "");
-    if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
-    const n = parseFloat(t);
-    return Number.isFinite(n) ? n : 0;
-  };
 
   function remover(el, depois) {
     el.classList.remove("linha-nova");
@@ -163,38 +155,44 @@
     setTimeout(() => c(bloco, "titulo").focus({ preventScroll: true }), 300);
   });
 
-  /* ------------------------------------------------------------------ financiamentos */
-  function atualizarFin(tr) {
-    const f = financiamentos.get(c(tr, "id_financiamento").value);
-    const aviso = c(tr, "disponivel");
-    c(tr, "total").textContent = f ? brl.format(f.valor_total) : "-";
-    if (!f) { aviso.textContent = ""; return; }
-    const disponivel = f.valor_total - f.alocado_outros;
-    const valor = paraNumero(c(tr, "valor_destinado").value);
-    aviso.textContent = `Disponível: ${brl.format(disponivel)}`;
-    aviso.classList.toggle("estourado", valor > disponivel + 0.001);
-    if (valor > disponivel + 0.001) aviso.textContent += " - excede o saldo (RN14)";
-  }
-  function adicionarFin(a = {}) {
-    const tr = clonar("tpl-financiamento");
-    const sel = c(tr, "id_financiamento");
-    sel.innerHTML = '<option value="">Selecione...</option>';
-    const atual = a.id_financiamento != null ? String(a.id_financiamento) : "";
-    for (const f of opcoes.financiamentos) {
-      const id = String(f.id_financiamento);
-      if (!f.ativo && id !== atual) continue;
-      sel.add(new Option(`${f.agencia} - ${f.tipo_fomento}${f.programa ? " - " + f.programa : ""}`, id, false, id === atual));
+  /* ------------------------------------------------------------------ financiamentos (1:N) */
+  function adicionarFin(f = {}) {
+    const bloco = clonar("tpl-financiamento");
+    const existente = Boolean(f.programa);
+    bloco.dataset.existente = existente ? "1" : "";
+    for (const campo of ["programa", "agencia", "tipo_fomento", "valor_total", "data_inicio", "data_fim"]) {
+      c(bloco, campo).value = f[campo] || "";
     }
-    c(tr, "valor_destinado").value = a.valor_destinado ? String(a.valor_destinado).replace(".", ",") : "";
-    sel.addEventListener("change", () => atualizarFin(tr));
-    c(tr, "valor_destinado").addEventListener("input", () => atualizarFin(tr));
-    $("[data-remover]", tr).addEventListener("click", () => remover(tr));
-    corpoFin.append(tr);
-    atualizarFin(tr);
-    return tr;
+    const rotulo = c(bloco, "rotulo");
+    const atualizarRotulo = () => {
+      const partes = [c(bloco, "agencia").value.trim(), c(bloco, "programa").value.trim()].filter(Boolean);
+      rotulo.textContent = partes.join(" - ") || "Novo financiamento";
+    };
+    ["programa", "agencia"].forEach((campo) => c(bloco, campo).addEventListener("input", atualizarRotulo));
+    atualizarRotulo();
+
+    if (existente) {
+      // o programa faz parte da chave (codigo_projeto, programa): não muda depois de salvo
+      c(bloco, "programa").readOnly = true;
+      c(bloco, "programa").title = "O programa identifica o financiamento e não pode ser alterado.";
+      $("[data-so-existente]", bloco).hidden = false;
+      $("[data-so-nova]", bloco).hidden = true;
+      const ativo = c(bloco, "ativo");
+      ativo.checked = f.ativo !== false;
+      bloco.classList.toggle("inativa", !ativo.checked);
+      ativo.addEventListener("change", () => bloco.classList.toggle("inativa", !ativo.checked));
+    } else {
+      $("[data-remover]", bloco).addEventListener("click", () => remover(bloco));
+    }
+    listaFin.append(bloco);
+    return bloco;
   }
   dados.financiamentos.forEach(adicionarFin);
-  $("#add-financiamento").addEventListener("click", () => c(adicionarFin(), "id_financiamento").focus());
+  $("#add-financiamento").addEventListener("click", () => {
+    const bloco = adicionarFin();
+    bloco.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => c(bloco, "programa").focus({ preventScroll: true }), 300);
+  });
 
   /* ------------------------------------------------------------------ cabeçalho ao vivo */
   const tituloCab = $("#titulo-cabecalho");
@@ -226,8 +224,12 @@
         ano: c(b, "ano").value, meio: c(b, "meio").value, autores: Array.from(b._autores),
         ativo: b.dataset.codigo ? c(b, "ativo").checked : true,
       })),
-      financiamentos: $$("tr", corpoFin).filter((tr) => !tr.classList.contains("linha-saindo")).map((tr) => ({
-        id_financiamento: c(tr, "id_financiamento").value, valor_destinado: c(tr, "valor_destinado").value,
+      financiamentos: $$(".bloco-producao", listaFin).filter((b) => !b.classList.contains("linha-saindo")).map((b) => ({
+        existente: b.dataset.existente === "1", programa: c(b, "programa").value,
+        agencia: c(b, "agencia").value, tipo_fomento: c(b, "tipo_fomento").value,
+        valor_total: c(b, "valor_total").value, data_inicio: c(b, "data_inicio").value,
+        data_fim: c(b, "data_fim").value,
+        ativo: b.dataset.existente === "1" ? c(b, "ativo").checked : true,
       })),
       admins: $$('input[name="admins"]:checked').map((i) => i.value),
     };

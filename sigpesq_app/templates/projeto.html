@@ -77,13 +77,12 @@
     <div class="painel-aba info" role="tabpanel" id="painel-financiamento" aria-labelledby="aba-financiamento" {{ 'hidden' if aba_ativa != 'financiamento' }}>
       {% for f in financiamentos %}
         <div class="item-lista grade">
+          <div><span class="rotulo">Programa</span><div class="valor">{{ f.programa }}</div></div>
           <div><span class="rotulo">Agência</span><div class="valor">{{ f.agencia }}</div></div>
           <div><span class="rotulo">Tipo de fomento</span><div class="valor">{{ f.tipo_fomento }}</div></div>
-          <div><span class="rotulo">Valor destinado a este projeto</span><div class="valor">{{ f.valor_destinado|moeda }}</div></div>
-          <div><span class="rotulo">Valor total do financiamento</span><div class="valor">{{ f.valor_total|moeda }}</div></div>
+          <div><span class="rotulo">Valor Total</span><div class="valor">{{ f.valor_total|moeda }}</div></div>
           <div><span class="rotulo">Data de Início</span><div class="valor">{{ f.data_inicio|data_br }}</div></div>
           <div><span class="rotulo">Data de Fim</span><div class="valor">{{ f.data_fim|data_br }}</div></div>
-          {% if f.programa %}<div class="largo"><span class="rotulo">Programa</span><div class="valor">{{ f.programa }}</div></div>{% endif %}
         </div>
       {% else %}<p class="vazio">Este projeto não possui financiamento.</p>{% endfor %}
     </div>

@@ -37,7 +37,7 @@ Interface web do SIGPesq baseada no protótipo do Figma.
 | TELA_CADASTRAR_PROJETO + POPUP_CADASTRAR | `/admin/projetos/novo` | admin |
 | TELA_EDITAR PROJETO + POPUP_ALTERAR | `/admin/projetos/<codigo>/editar` | admin designado (RN21) |
 | *(extra)* Participantes | `/admin/participantes` | admin |
-| *(extra)* Financiamentos (com total por agência - RF13) | `/admin/financiamentos` | admin |
+| *(extra)* Financiamentos (consulta e total por agência - RF13; o cadastro é feito no projeto) | `/admin/financiamentos` | admin |
 
 ## Imagem da tela de login
 
@@ -54,7 +54,7 @@ sigpesq_app/
   auth.py               login, CSRF, RN21, comando criar-admin
   publico.py            pesquisa (RF18), resultados, consulta de projeto
   admin.py              painel, meus projetos, cadastro/edição de projeto + validações
-  cadastros.py          participantes e financiamentos
+  cadastros.py          participantes e consulta de financiamentos
   rotulos.py            valores dos ENUMs e formatação (datas, R$, CPF)
   templates/ static/    telas, CSS (cores/fonte do Figma) e animações
 ```

@@ -1,15 +1,15 @@
-"""Cadastros de Participantes (RF03, RF14) e Financiamentos (RF05, RF13, RF16)."""
+"""Cadastro de Participantes (RF03, RF14) e consulta de Financiamentos (RF13).
+
+Financiamentos pertencem a um projeto (1:N) e são cadastrados no formulário do projeto (admin.py)."""
 
 import re
-from decimal import Decimal
 
 import pymysql
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
 from .auth import login_obrigatorio
 from .db import commit, consultar, executar, rollback
-from .rotulos import (AGENCIAS_SUGERIDAS, TIPOS_FOMENTO_SUGERIDOS, TIPOS_PARTICIPANTE,
-                      data_iso, moeda, para_data, para_decimal, somente_digitos)
+from .rotulos import TIPOS_PARTICIPANTE, somente_digitos
 
 bp = Blueprint("cadastros", __name__, url_prefix="/admin")
 
@@ -124,18 +124,9 @@ def financiamentos():
     if agencia:
         where, params = "WHERE f.agencia = %s", [agencia]
     lista = consultar(
-        f"""SELECT f.*, COALESCE(SUM(a.valor_destinado), 0) AS alocado,
-                   COUNT(a.codigo_projeto) AS n_projetos
-            FROM financiamento f
-            LEFT JOIN alocacao_financiamento a ON a.id_financiamento = f.id_financiamento
-            {where} GROUP BY f.id_financiamento
-            ORDER BY f.agencia, f.data_inicio DESC""", params)
-    projetos = consultar(
-        """SELECT a.id_financiamento, a.valor_destinado, p.codigo_projeto, p.titulo_projeto
-           FROM alocacao_financiamento a JOIN projeto p ON p.codigo_projeto = a.codigo_projeto
-           ORDER BY p.titulo_projeto""")
-    for fin in lista:
-        fin["projetos"] = [p for p in projetos if p["id_financiamento"] == fin["id_financiamento"]]
+        f"""SELECT f.*, p.titulo_projeto
+            FROM financiamento f JOIN projeto p ON p.codigo_projeto = f.codigo_projeto
+            {where} ORDER BY f.agencia, f.data_inicio DESC, f.codigo_projeto""", params)
     # RF13: total por agência
     totais = consultar(
         f"""SELECT f.agencia, SUM(f.valor_total) AS total, COUNT(*) AS n
@@ -143,77 +134,3 @@ def financiamentos():
     agencias = [l["agencia"] for l in consultar("SELECT DISTINCT agencia FROM financiamento ORDER BY agencia")]
     return render_template("admin/financiamentos.html", financiamentos=lista, totais=totais,
                            agencias=agencias, agencia=agencia)
-
-
-def _form_financiamento(id_fin=None):
-    form = request.form
-    dados = {
-        "agencia": form.get("agencia", "").strip(),
-        "tipo_fomento": form.get("tipo_fomento", "").strip(),
-        "programa": form.get("programa", "").strip() or None,
-        "valor_total": form.get("valor_total", "").strip(),
-        "data_inicio": form.get("data_inicio", ""),
-        "data_fim": form.get("data_fim", ""),
-        "ativo": form.get("ativo", "1") == "1",
-    }
-    erros = []
-    if not dados["agencia"]:
-        erros.append("Informe a agência financiadora.")
-    if not dados["tipo_fomento"]:
-        erros.append("Informe o tipo de fomento.")
-    valor = para_decimal(dados["valor_total"])
-    if valor is None or valor <= 0:
-        erros.append("Informe um valor total maior que zero.")
-    inicio, fim = para_data(dados["data_inicio"]), para_data(dados["data_fim"])
-    if not inicio or not fim:
-        erros.append("Informe o período de vigência.")
-    elif fim <= inicio:
-        erros.append("O fim da vigência deve ser posterior ao início.")
-    if id_fin and valor is not None:
-        alocado = consultar("""SELECT COALESCE(SUM(valor_destinado), 0) AS soma FROM alocacao_financiamento
-                               WHERE id_financiamento = %s""", (id_fin,), um=True)["soma"]
-        if valor < Decimal(alocado):
-            erros.append(f"RN14: já há {moeda(alocado)} destinados a projetos; o total não pode ser menor.")
-    return dados, valor, inicio, fim, erros
-
-
-@bp.route("/financiamentos/novo", methods=["GET", "POST"])
-@login_obrigatorio
-def novo_financiamento():
-    dados, erros = {"agencia": "", "tipo_fomento": "", "programa": "", "valor_total": "",
-                    "data_inicio": "", "data_fim": "", "ativo": True}, []
-    if request.method == "POST":
-        dados, valor, inicio, fim, erros = _form_financiamento()
-        if not erros:
-            executar("""INSERT INTO financiamento (agencia, tipo_fomento, programa, valor_total,
-                            data_inicio, data_fim, ativo) VALUES (%s, %s, %s, %s, %s, %s, %s)""",
-                     (dados["agencia"], dados["tipo_fomento"], dados["programa"], valor, inicio, fim, dados["ativo"]))
-            commit()
-            flash("Financiamento cadastrado.", "sucesso")
-            return redirect(url_for("cadastros.financiamentos"))
-    return render_template("admin/financiamento_form.html", dados=dados, erros=erros, novo=True,
-                           agencias=AGENCIAS_SUGERIDAS, tipos=TIPOS_FOMENTO_SUGERIDOS)
-
-
-@bp.route("/financiamentos/<int:id_fin>/editar", methods=["GET", "POST"])
-@login_obrigatorio
-def editar_financiamento(id_fin):
-    original = consultar("SELECT * FROM financiamento WHERE id_financiamento = %s", (id_fin,), um=True)
-    if original is None:
-        abort(404)
-    dados = dict(original, valor_total=str(original["valor_total"]).replace(".", ","),
-                 data_inicio=data_iso(original["data_inicio"]), data_fim=data_iso(original["data_fim"]))
-    erros = []
-    if request.method == "POST":
-        dados, valor, inicio, fim, erros = _form_financiamento(id_fin)
-        if not erros:
-            executar("""UPDATE financiamento SET agencia = %s, tipo_fomento = %s, programa = %s,
-                            valor_total = %s, data_inicio = %s, data_fim = %s, ativo = %s
-                        WHERE id_financiamento = %s""",
-                     (dados["agencia"], dados["tipo_fomento"], dados["programa"], valor, inicio, fim,
-                      dados["ativo"], id_fin))
-            commit()
-            flash("Financiamento atualizado.", "sucesso")
-            return redirect(url_for("cadastros.financiamentos"))
-    return render_template("admin/financiamento_form.html", dados=dados, erros=erros, novo=False,
-                           agencias=AGENCIAS_SUGERIDAS, tipos=TIPOS_FOMENTO_SUGERIDOS)

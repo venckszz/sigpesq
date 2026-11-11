@@ -57,9 +57,8 @@ def buscar_projetos(filtros, ordem="titulo", pagina=1, somente_designados_de=Non
                 WHERE v.codigo_projeto = p.codigo_projeto AND pa.nome LIKE %s)""")
         params.append(f"%{filtros['participante']}%")
     if filtros.get("agencia"):
-        condicoes.append("""EXISTS (SELECT 1 FROM alocacao_financiamento a
-                JOIN financiamento f ON f.id_financiamento = a.id_financiamento
-                WHERE a.codigo_projeto = p.codigo_projeto AND f.agencia = %s)""")
+        condicoes.append("""EXISTS (SELECT 1 FROM financiamento f
+                WHERE f.codigo_projeto = p.codigo_projeto AND f.agencia = %s AND f.ativo = 1)""")
         params.append(filtros["agencia"])
 
     where = ("WHERE " + " AND ".join(condicoes)) if condicoes else ""
@@ -123,14 +122,14 @@ def carregar_projeto(codigo):
     return projeto
 
 
-def detalhes_projeto(codigo, incluir_producoes_inativas=False):
+def detalhes_projeto(codigo, incluir_inativos=False):
     equipe = consultar(
         """SELECT v.*, pa.nome, pa.tipo, pa.cpf, pa.email_institucional
            FROM vinculo v JOIN participante pa ON pa.cpf = v.cpf_participante
            WHERE v.codigo_projeto = %s
            ORDER BY FIELD(v.funcao, 'Coordenador', 'Bolsista', 'Colaborador'), pa.nome""",
         (codigo,))
-    filtro_ativo = "" if incluir_producoes_inativas else "AND pc.ativo = 1"
+    filtro_ativo = "" if incluir_inativos else "AND ativo = 1"
     producoes = consultar(
         f"""SELECT pc.* FROM producao_cientifica pc
             WHERE pc.codigo_projeto = %s {filtro_ativo}
@@ -142,9 +141,9 @@ def detalhes_projeto(codigo, incluir_producoes_inativas=False):
     for producao in producoes:
         producao["autores"] = [a for a in autores if a["codigo_producao"] == producao["codigo_producao"]]
     financiamentos = consultar(
-        """SELECT f.*, a.valor_destinado FROM alocacao_financiamento a
-           JOIN financiamento f ON f.id_financiamento = a.id_financiamento
-           WHERE a.codigo_projeto = %s ORDER BY f.agencia, f.data_inicio""", (codigo,))
+        f"""SELECT f.* FROM financiamento f
+            WHERE f.codigo_projeto = %s {filtro_ativo}
+            ORDER BY f.agencia, f.data_inicio""", (codigo,))
     return equipe, producoes, financiamentos
 
 

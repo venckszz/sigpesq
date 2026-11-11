@@ -71,18 +71,14 @@
       <div class="acoes" style="margin-top:6px"><button type="button" class="botao fantasma" id="add-producao">{{ icone('mais') }} Adicionar produção</button></div>
     </div>
 
-    {# ----------------------------------------------------- Financiamento #}
+    {# ----------------------------------------------------- Financiamento (RF08, RN13) #}
     <div class="secao">
       <h2>Financiamento</h2>
-      <p class="ajuda">Um financiamento pode apoiar vários projetos; informe quanto dele vai para este projeto.</p>
-      <div class="tabela-wrap">
-        <table class="tabela">
-          <thead><tr><th>Financiamento</th><th>Valor total</th><th>Valor destinado a este projeto</th><th><span class="sr-only">Ações</span></th></tr></thead>
-          <tbody id="corpo-financiamentos"></tbody>
-        </table>
-      </div>
-      <div class="acoes" style="margin-top:16px"><button type="button" class="botao fantasma" id="add-financiamento">{{ icone('mais') }} Vincular financiamento</button></div>
-      <p class="ajuda" style="text-align:center">Financiamento novo? <a href="{{ url_for('cadastros.novo_financiamento') }}" target="_blank">Cadastre-o</a> e recarregue a página.</p>
+      <p class="ajuda">Cada financiamento pertence somente a este projeto e é identificado pelo programa, que não pode ser alterado depois de salvo.</p>
+      <div id="lista-financiamentos"></div>
+      <div class="acoes" style="margin-top:6px"><button type="button" class="botao fantasma" id="add-financiamento">{{ icone('mais') }} Adicionar financiamento</button></div>
+      <datalist id="lista-agencias">{% for a in opcoes.agencias %}<option value="{{ a }}">{% endfor %}</datalist>
+      <datalist id="lista-tipos-fomento">{% for t in opcoes.tipos_fomento %}<option value="{{ t }}">{% endfor %}</datalist>
     </div>
 
     {# ----------------------------------------------------- Administradores designados (RF19) #}
@@ -141,12 +137,23 @@
 </template>
 
 <template id="tpl-financiamento">
-  <tr class="linha-nova">
-    <td><select class="campo" data-c="id_financiamento" style="min-width:260px"></select></td>
-    <td class="num" data-c="total">-</td>
-    <td><input class="campo" data-c="valor_destinado" inputmode="decimal" placeholder="0,00"><div class="disponivel" data-c="disponivel"></div></td>
-    <td><button type="button" class="icone-botao remover" data-remover title="Desvincular">{{ icone('x', 18) }}</button></td>
-  </tr>
+  <div class="bloco-producao linha-nova">
+    <div class="cabeca">
+      <strong data-c="rotulo">Novo financiamento</strong>
+      <span>
+        <label class="alternar" data-so-existente hidden><input type="checkbox" data-c="ativo" checked> Ativo</label>
+        <button type="button" class="icone-botao remover" data-remover data-so-nova title="Descartar financiamento">{{ icone('lixo', 18) }}</button>
+      </span>
+    </div>
+    <div class="grade">
+      <div><label class="rotulo">Programa</label><input class="campo" data-c="programa" maxlength="100" placeholder="ex.: PIBIC 2026"></div>
+      <div><label class="rotulo">Agência</label><input class="campo" data-c="agencia" maxlength="100" list="lista-agencias" placeholder="CNPq, FAPES, CAPES..."></div>
+      <div><label class="rotulo">Tipo de fomento</label><input class="campo" data-c="tipo_fomento" maxlength="50" list="lista-tipos-fomento" placeholder="Bolsa, Auxílio, Convênio..."></div>
+      <div><label class="rotulo">Valor Total (R$)</label><input class="campo" data-c="valor_total" inputmode="decimal" placeholder="100.000,00"></div>
+      <div><label class="rotulo">Início da vigência</label><input class="campo" type="date" data-c="data_inicio"></div>
+      <div><label class="rotulo">Fim da vigência</label><input class="campo" type="date" data-c="data_fim"></div>
+    </div>
+  </div>
 </template>
 
 <script type="application/json" id="dados-form">{{ {'dados': dados, 'opcoes': opcoes, 'tipos': TIPOS_PARTICIPANTE}|tojson }}</script>
