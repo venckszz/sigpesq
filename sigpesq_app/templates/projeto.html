@@ -68,7 +68,7 @@
           <div><span class="rotulo">Ano de publicação</span><div class="valor">{{ prod.ano_publicacao }}</div></div>
           <div><span class="rotulo">Meio de Divulgação</span><div class="valor">{{ prod.meio_divulgacao }}</div></div>
           <div class="largo"><span class="rotulo">Autores</span>
-            <div class="autores">{% for a in prod.autores %}<span class="chip so-leitura">{{ a.nome }}</span>{% endfor %}</div></div>
+            <div class="valor">{{ prod.autores|map(attribute='nome')|join(', ') }}</div></div>
         </div>
       {% else %}<p class="vazio">Nenhuma produção científica registrada.</p>{% endfor %}
     </div>
