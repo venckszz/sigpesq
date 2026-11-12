@@ -197,7 +197,7 @@ select.campo { cursor: pointer; appearance: none; padding-right: 26px;
 .pill-select { border: 1.5px solid var(--azul); border-radius: 8px; padding: 6px 30px 6px 14px; color: var(--azul); font-weight: 500; background-position: right 10px center; }
 
 /* ------------------------------------------------------------ resultados */
-.topo-lista { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+.topo-lista { position: relative; z-index: 10; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
 .topo-lista h1 { font-size: 30px; font-weight: 500; }
 .contagem { color: var(--vermelho); font-size: 16px; margin-top: 4px; }
 .contagem.neutra { color: var(--cinza-rotulo); }
