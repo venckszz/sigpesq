@@ -120,6 +120,24 @@ def editar_participante(cpf):
 # 1:N: um financiamento pode apoiar vários projetos; cada projeto tem no máximo um (projeto.id_financiamento)
 # e o valor destinado a ele (projeto.valor_destinado). RN14: a soma destinada não passa do valor total.
 
+OUTRA = "__outra__"   # opção "Outra..." dos campos de lista (agência e tipo de fomento)
+
+
+def opcoes_lista(coluna):
+    """Opções dos campos de lista: valores sugeridos + os já usados nos financiamentos."""
+    padrao = {"agencia": AGENCIAS_SUGERIDAS, "tipo_fomento": TIPOS_FOMENTO_SUGERIDOS}[coluna]
+    usados = [l[coluna] for l in consultar(f"SELECT DISTINCT {coluna} FROM financiamento ORDER BY {coluna}")]
+    return list(dict.fromkeys(padrao + usados))
+
+
+def _valor_lista(origem, campo):
+    """Valor escolhido na lista ou, se a opção for 'Outra...', o texto digitado no campo complementar."""
+    valor = (origem.get(campo) or "").strip()
+    if valor == OUTRA:
+        valor = (origem.get(f"{campo}_outra") or "").strip()
+    return valor
+
+
 def destinado_a_projetos(id_fin, exceto_projeto=None):
     """Soma do valor destinado pelos projetos apoiados por este financiamento (RN14)."""
     return Decimal(consultar(
@@ -134,8 +152,8 @@ def validar_financiamento(origem, id_fin=None):
     Devolve (dados, erros); em dados, valor_total é Decimal e as datas são date (ou None se inválidos)."""
     dados = {
         "programa": (origem.get("programa") or "").strip(),
-        "agencia": (origem.get("agencia") or "").strip(),
-        "tipo_fomento": (origem.get("tipo_fomento") or "").strip(),
+        "agencia": _valor_lista(origem, "agencia"),
+        "tipo_fomento": _valor_lista(origem, "tipo_fomento"),
         "valor_total": para_decimal(origem.get("valor_total")),
         "data_inicio": para_data(origem.get("data_inicio")),
         "data_fim": para_data(origem.get("data_fim")),
@@ -144,9 +162,9 @@ def validar_financiamento(origem, id_fin=None):
     if not dados["programa"] or len(dados["programa"]) > 100:
         erros.append("Informe o programa (até 100 caracteres), por exemplo PIBIC 2026.")
     if not dados["agencia"] or len(dados["agencia"]) > 100:
-        erros.append("Informe a agência financiadora (até 100 caracteres).")
+        erros.append("Selecione a agência financiadora (ou informe outra, com até 100 caracteres).")
     if not dados["tipo_fomento"] or len(dados["tipo_fomento"]) > 50:
-        erros.append("Informe o tipo de fomento (até 50 caracteres).")
+        erros.append("Selecione o tipo de fomento (ou informe outro, com até 50 caracteres).")
     if dados["valor_total"] is None or dados["valor_total"] <= 0:
         erros.append("Informe um valor total maior que zero.")
     if not dados["data_inicio"] or not dados["data_fim"]:
@@ -210,16 +228,16 @@ def _gravar_financiamento(id_fin=None):
         except pymysql.err.IntegrityError as erro:
             rollback()
             erros.append(f"O banco recusou os dados: {erro.args[-1]}")
-    # devolve o formulário preenchido com o que foi digitado
-    tela = {campo: request.form.get(campo, "") for campo in
-            ("programa", "agencia", "tipo_fomento", "valor_total", "data_inicio", "data_fim")}
+    # devolve o formulário preenchido com o que foi digitado (agência/tipo já resolvidos, inclusive 'Outra...')
+    tela = {campo: request.form.get(campo, "") for campo in ("programa", "valor_total", "data_inicio", "data_fim")}
+    tela["agencia"], tela["tipo_fomento"] = dados["agencia"], dados["tipo_fomento"]
     tela["ativo"] = ativo
     return tela, erros
 
 
 def _render_form_financiamento(dados, erros, novo):
     return render_template("admin/financiamento_form.html", dados=dados, erros=erros, novo=novo,
-                           agencias=AGENCIAS_SUGERIDAS, tipos=TIPOS_FOMENTO_SUGERIDOS)
+                           agencias=opcoes_lista("agencia"), tipos=opcoes_lista("tipo_fomento"))
 
 
 @bp.route("/financiamentos/novo", methods=["GET", "POST"])

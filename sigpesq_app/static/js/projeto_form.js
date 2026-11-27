@@ -161,13 +161,12 @@
   const finValorCaixa = $("#fin-valor-caixa");
   const finValor = $("#fin-valor");
   const finResumo = $("#fin-resumo");
-  const finSaldo = $("#fin-saldo");
   const finNovo = $("#fin-novo");
   const reais = (v) => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const finPorId = new Map(opcoes.financiamentos.map((f) => [String(f.id), f]));
 
   opcoes.financiamentos.forEach((f) => {
-    const texto = `${f.agencia} - ${f.programa} - saldo ${reais(f.disponivel)}${f.ativo ? "" : " (inativo)"}`;
+    const texto = `${f.agencia} - ${f.programa}${f.ativo ? "" : " (inativo)"}`;
     $("#fin-cadastrados").append(new Option(texto, String(f.id)));
   });
   if (!opcoes.financiamentos.length) $("#fin-cadastrados").label = "Nenhum financiamento cadastrado";
@@ -177,9 +176,8 @@
     const f = finPorId.get(escolha);
     finValorCaixa.hidden = escolha === "nenhum";
     finNovo.hidden = escolha !== "novo";
+    // o saldo não é mostrado: a regra (RN14) é conferida no servidor ao salvar
     finResumo.textContent = f ? `${f.tipo_fomento} - valor total ${reais(f.valor_total)} - vigência ${f.vigencia}` : "";
-    finSaldo.textContent = f ? `Disponível para este projeto: ${reais(f.disponivel)} (RN14).`
-      : escolha === "novo" ? "Não pode passar do valor total do novo financiamento (RN14)." : "";
   }
   finEscolha.value = dados.financiamento.id ? String(dados.financiamento.id) : "nenhum";
   finValor.value = dados.financiamento.valor_destinado || "";
@@ -194,10 +192,12 @@
     const escolha = finEscolha.value;
     const modo = escolha === "nenhum" || escolha === "novo" ? escolha : "existente";
     const v = (id) => $("#" + id).value;
+    // campo de lista: valor escolhido ou, com "Outra...", o texto digitado
+    const lista = (id) => (v(id) === "__outra__" ? v(id + "-outra") : v(id));
     return {
       modo, id: modo === "existente" ? escolha : null, valor_destinado: finValor.value,
       novo: modo === "novo" ? {
-        programa: v("fin-programa"), agencia: v("fin-agencia"), tipo_fomento: v("fin-tipo"),
+        programa: v("fin-programa"), agencia: lista("fin-agencia"), tipo_fomento: lista("fin-tipo"),
         valor_total: v("fin-total"), data_inicio: v("fin-inicio"), data_fim: v("fin-fim"),
       } : null,
     };

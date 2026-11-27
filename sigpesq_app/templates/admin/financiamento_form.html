@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_campo_lista.html" import campo_lista %}
 {% block titulo %}{{ 'Novo financiamento' if novo else 'Editar financiamento' }}{% endblock %}
 {% block conteudo %}
 <form class="cartao anima" method="post" style="max-width:820px; margin:0 auto" novalidate>
@@ -9,12 +10,8 @@
     <div class="grade">
       <div><label class="rotulo" for="programa">Programa</label>
         <input class="campo" id="programa" name="programa" value="{{ dados.programa }}" maxlength="100" required placeholder="ex.: PIBIC 2026"></div>
-      <div><label class="rotulo" for="agencia">Agência</label>
-        <input class="campo" id="agencia" name="agencia" list="lista-agencias" value="{{ dados.agencia }}" maxlength="100" required placeholder="CNPq, FAPES, CAPES...">
-        <datalist id="lista-agencias">{% for a in agencias %}<option value="{{ a }}">{% endfor %}</datalist></div>
-      <div><label class="rotulo" for="tipo_fomento">Tipo de fomento</label>
-        <input class="campo" id="tipo_fomento" name="tipo_fomento" list="lista-tipos" value="{{ dados.tipo_fomento }}" maxlength="50" required placeholder="Bolsa, Auxílio, Convênio...">
-        <datalist id="lista-tipos">{% for t in tipos %}<option value="{{ t }}">{% endfor %}</datalist></div>
+      {{ campo_lista('agencia', 'agencia', 'Agência', agencias, dados.agencia, 100, 'Digite o nome da agência') }}
+      {{ campo_lista('tipo_fomento', 'tipo_fomento', 'Tipo de fomento', tipos, dados.tipo_fomento, 50, 'Digite o tipo de fomento') }}
       <div><label class="rotulo" for="valor_total">Valor Total (R$)</label>
         <input class="campo" id="valor_total" name="valor_total" value="{{ dados.valor_total }}" inputmode="decimal" required placeholder="100.000,00">
         {% if not novo %}<div class="ajuda">Já destinados a projetos: {{ dados.destinado|moeda }}. O valor total não pode ser menor (RN14).</div>{% endif %}</div>

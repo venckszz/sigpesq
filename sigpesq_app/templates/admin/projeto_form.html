@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_campo_lista.html" import campo_lista %}
 {% set novo = dados.modo == 'novo' %}
 {% block titulo %}{{ 'Adicionar projeto' if novo else 'Editar projeto' }}{% endblock %}
 {% block conteudo %}
@@ -75,7 +76,7 @@
     {# 1:N: um financiamento pode apoiar vários projetos; o projeto tem no máximo um e o valor destinado a ele #}
     <div class="secao">
       <h2>Financiamento</h2>
-      <p class="ajuda">Um financiamento pode apoiar vários projetos, total ou parcialmente. Escolha um financiamento já cadastrado ou cadastre um novo. Sem financiamento, o valor destinado ao projeto é R$ 0,00.</p>
+      <p class="ajuda">Um financiamento pode apoiar vários projetos, total ou parcialmente. Selecione um financiamento já cadastrado ou cadastre um novo. Sem financiamento, o valor destinado ao projeto é R$ 0,00.</p>
       <div class="grade">
         <div><label class="rotulo" for="fin-escolha">Financiamento que apoia o projeto</label>
           <select class="campo" id="fin-escolha">
@@ -85,23 +86,20 @@
           </select>
           <div class="ajuda" id="fin-resumo"></div></div>
         <div id="fin-valor-caixa" hidden><label class="rotulo" for="fin-valor">Valor destinado a este projeto (R$)</label>
-          <input class="campo" id="fin-valor" inputmode="decimal" placeholder="10.000,00">
-          <div class="ajuda" id="fin-saldo"></div></div>
+          <input class="campo" id="fin-valor" inputmode="decimal" placeholder="10.000,00"></div>
       </div>
       <div class="bloco-producao linha-nova" id="fin-novo" hidden style="margin-top:22px">
         <div class="cabeca"><strong>Novo financiamento</strong></div>
         <div class="grade">
           <div><label class="rotulo" for="fin-programa">Programa</label><input class="campo" id="fin-programa" maxlength="100" placeholder="ex.: PIBIC 2026"></div>
-          <div><label class="rotulo" for="fin-agencia">Agência</label><input class="campo" id="fin-agencia" maxlength="100" list="lista-agencias" placeholder="CNPq, FAPES, CAPES..."></div>
-          <div><label class="rotulo" for="fin-tipo">Tipo de fomento</label><input class="campo" id="fin-tipo" maxlength="50" list="lista-tipos-fomento" placeholder="Bolsa, Auxílio, Convênio..."></div>
+          {{ campo_lista('fin-agencia', '', 'Agência', opcoes.agencias, '', 100, 'Digite o nome da agência') }}
+          {{ campo_lista('fin-tipo', '', 'Tipo de fomento', opcoes.tipos_fomento, '', 50, 'Digite o tipo de fomento') }}
           <div><label class="rotulo" for="fin-total">Valor Total (R$)</label><input class="campo" id="fin-total" inputmode="decimal" placeholder="100.000,00"></div>
           <div><label class="rotulo" for="fin-inicio">Início da vigência</label><input class="campo" type="date" id="fin-inicio"></div>
           <div><label class="rotulo" for="fin-fim">Fim da vigência</label><input class="campo" type="date" id="fin-fim"></div>
         </div>
         <p class="ajuda">O novo financiamento fica disponível para os outros projetos depois de salvo.</p>
       </div>
-      <datalist id="lista-agencias">{% for a in opcoes.agencias %}<option value="{{ a }}">{% endfor %}</datalist>
-      <datalist id="lista-tipos-fomento">{% for t in opcoes.tipos_fomento %}<option value="{{ t }}">{% endfor %}</datalist>
     </div>
 
     {# ----------------------------------------------------- Administradores designados (RF19) #}

@@ -1,0 +1,15 @@
+{# Campo de seleção com a opção "Outra...": escolhe um valor da lista ou digita um novo (agência, tipo de fomento).
+   O select envia o valor escolhido; com "Outra..." (__outra__), o texto vai no campo <nome>_outra. #}
+{% macro campo_lista(id, nome, rotulo, opcoes, valor='', maxlength=100, digite='Digite o nome') %}
+<div data-campo-lista>
+  <label class="rotulo" for="{{ id }}">{{ rotulo }}</label>
+  <select class="campo" id="{{ id }}" {% if nome %}name="{{ nome }}"{% endif %} required>
+    <option value="">Selecione...</option>
+    {% for o in opcoes %}<option value="{{ o }}" {{ 'selected' if o == valor }}>{{ o }}</option>{% endfor %}
+    {% if valor and valor not in opcoes %}<option value="{{ valor }}" selected>{{ valor }}</option>{% endif %}
+    <option value="__outra__">Outra...</option>
+  </select>
+  <input class="campo campo-outra" id="{{ id }}-outra" {% if nome %}name="{{ nome }}_outra"{% endif %}
+         maxlength="{{ maxlength }}" placeholder="{{ digite }}" aria-label="{{ rotulo }}: outra" hidden>
+</div>
+{% endmacro %}

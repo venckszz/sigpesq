@@ -128,6 +128,20 @@
   /* ---------- utilidades ---------- */
   $$("[data-imprimir]").forEach((botao) => botao.addEventListener("click", () => window.print()));
 
+  /* campos de lista com "Outra...": mostra o campo de texto só quando essa opção é escolhida */
+  $$("[data-campo-lista]").forEach((caixa) => {
+    const lista = $("select", caixa);
+    const outra = $(".campo-outra", caixa);
+    const atualizar = (focar) => {
+      const ativa = lista.value === "__outra__";
+      outra.hidden = !ativa;
+      outra.required = ativa;
+      if (ativa && focar) outra.focus();
+    };
+    lista.addEventListener("change", () => atualizar(true));
+    atualizar(false);
+  });
+
   $$("[data-enviar-ao-mudar]").forEach((campo) => campo.addEventListener("change", () => campo.form.submit()));
 
   $$("[data-alternar]").forEach((botao) => botao.addEventListener("click", () => {

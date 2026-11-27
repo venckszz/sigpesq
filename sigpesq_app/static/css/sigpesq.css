@@ -190,6 +190,7 @@ select.campo { cursor: pointer; appearance: none; padding-right: 26px;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%233d66a1' stroke-width='1.8' fill='none'/%3E%3C/svg%3E") no-repeat right 6px center; }
 .campo[readonly] { color: #6a6e7c; border-bottom-style: dashed; }
 .campo.caixa { border: 1.5px solid #9aa0ad; border-radius: 6px; padding: 10px 12px; }
+.campo-outra { margin-top: 10px; }   /* texto livre da opção "Outra..." dos campos de lista */
 .campo.caixa:focus { border-color: var(--azul-claro); box-shadow: 0 0 0 3px rgba(80, 149, 252, .18); }
 .ajuda { font-size: 12px; color: var(--cinza-rotulo); margin-top: 6px; }
 

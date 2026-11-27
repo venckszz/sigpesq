@@ -7,13 +7,12 @@ import pymysql
 from flask import Blueprint, abort, flash, g, jsonify, render_template, request, url_for
 
 from .auth import exigir_designacao, login_obrigatorio
-from .cadastros import validar_financiamento
+from .cadastros import opcoes_lista, validar_financiamento
 from .db import commit, consultar, executar, rollback
 from .publico import (ORDENACOES, buscar_projetos, carregar_projeto, detalhes_projeto,
                       filtros_da_requisicao)
-from .rotulos import (AGENCIAS_SUGERIDAS, COORDENADOR, DOCENTE, EM_ANDAMENTO, FUNCOES, SITUACOES,
-                      TIPOS_FOMENTO_SUGERIDOS, TIPOS_PRODUCAO, codigo as codigo_da_lista, data_br,
-                      data_iso, moeda, para_data, para_decimal)
+from .rotulos import (COORDENADOR, DOCENTE, EM_ANDAMENTO, FUNCOES, SITUACOES, TIPOS_PRODUCAO,
+                      codigo as codigo_da_lista, data_br, data_iso, para_data, para_decimal)
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -45,32 +44,21 @@ def meus_projetos():
 
 # ---------------------------------------------------------------- formulário
 
-def _sugestoes(coluna, padrao):
-    """Valores já usados em financiamento + sugestões fixas (para os campos de texto livre)."""
-    usados = [l[coluna] for l in consultar(f"SELECT DISTINCT {coluna} FROM financiamento ORDER BY {coluna}")]
-    return list(dict.fromkeys(padrao + usados))
+def _financiamentos_disponiveis(id_atual=None):
+    """Financiamentos que podem apoiar o projeto: os ativos e o atual (mesmo inativo).
 
-
-def _financiamentos_disponiveis(codigo_projeto=None, id_atual=None):
-    """Financiamentos que podem apoiar o projeto: os ativos e o atual (mesmo inativo), com o saldo (RN14).
-
-    O saldo desconta o que outros projetos já receberam; o valor deste projeto continua disponível para ele."""
+    O saldo não é mostrado no formulário; a RN14 é conferida só na gravação (_validar_financiamento_do_projeto)."""
     lista = consultar(
-        """SELECT f.id_financiamento, f.programa, f.agencia, f.tipo_fomento, f.valor_total,
-                  f.data_inicio, f.data_fim, f.ativo,
-                  COALESCE(SUM(CASE WHEN p.codigo_projeto <> %s THEN p.valor_destinado END), 0) AS outros
-           FROM financiamento f LEFT JOIN projeto p ON p.id_financiamento = f.id_financiamento
-           WHERE f.ativo = 1 OR f.id_financiamento = %s
-           GROUP BY f.id_financiamento
-           ORDER BY f.agencia, f.programa""", (codigo_projeto or "", id_atual or 0))
+        """SELECT id_financiamento, programa, agencia, tipo_fomento, valor_total, data_inicio, data_fim, ativo
+           FROM financiamento WHERE ativo = 1 OR id_financiamento = %s
+           ORDER BY agencia, programa""", (id_atual or 0,))
     return [{"id": f["id_financiamento"], "programa": f["programa"], "agencia": f["agencia"],
              "tipo_fomento": f["tipo_fomento"], "valor_total": str(f["valor_total"]),
-             "disponivel": str(f["valor_total"] - Decimal(f["outros"])),
              "vigencia": f"{data_br(f['data_inicio'])} a {data_br(f['data_fim'])}",
              "ativo": bool(f["ativo"])} for f in lista]
 
 
-def _opcoes_formulario(codigo_projeto=None, id_financiamento=None):
+def _opcoes_formulario(id_financiamento=None):
     participantes = consultar(
         "SELECT cpf, nome, tipo, email_institucional, ativo FROM participante ORDER BY nome")
     admins = consultar(
@@ -79,9 +67,9 @@ def _opcoes_formulario(codigo_projeto=None, id_financiamento=None):
     for p in participantes:
         p["ativo"] = bool(p["ativo"])
     return {"participantes": participantes, "admins": admins,
-            "financiamentos": _financiamentos_disponiveis(codigo_projeto, id_financiamento),
-            "agencias": _sugestoes("agencia", AGENCIAS_SUGERIDAS),
-            "tipos_fomento": _sugestoes("tipo_fomento", TIPOS_FOMENTO_SUGERIDOS)}
+            "financiamentos": _financiamentos_disponiveis(id_financiamento),
+            "agencias": opcoes_lista("agencia"),
+            "tipos_fomento": opcoes_lista("tipo_fomento")}
 
 
 @bp.route("/projetos/novo")
@@ -133,7 +121,7 @@ def editar_projeto(codigo):
         "admins": designados,
     }
     return render_template("admin/projeto_form.html", dados=dados,
-                           opcoes=_opcoes_formulario(codigo, projeto["id_financiamento"]))
+                           opcoes=_opcoes_formulario(projeto["id_financiamento"]))
 
 
 # ---------------------------------------------------------------- validação
@@ -311,16 +299,15 @@ def _validar_financiamento_do_projeto(fin, modo, codigo, codigo_original, erros)
                 """SELECT COALESCE(SUM(valor_destinado), 0) AS soma FROM projeto
                    WHERE id_financiamento = %s AND codigo_projeto <> %s""", (id_fin, codigo or ""), um=True)["soma"])
             disponivel = f["valor_total"] - outros
-            if valor > disponivel:
-                erros.add(f"RN14: o valor destinado ({moeda(valor)}) ultrapassa o saldo do financiamento "
-                          f"'{f['programa']}' ({moeda(disponivel)} disponíveis de {moeda(f['valor_total'])}).")
+            if valor > disponivel:   # RN14 (o saldo não é exibido ao administrador)
+                erros.add("O valor destinado ultrapassa o que ainda está disponível neste financiamento.")
         resultado["id"] = id_fin
     else:
         novo, erros_novo = validar_financiamento(fin.get("novo") or {})
         for e in erros_novo:
             erros.add(f"Novo financiamento: {e}")
         if valor is not None and novo["valor_total"] is not None and valor > novo["valor_total"]:
-            erros.add("RN14: o valor destinado não pode ser maior que o valor total do novo financiamento.")
+            erros.add("O valor destinado não pode ser maior que o valor total do novo financiamento.")
         resultado["novo"] = novo
     resultado["valor_destinado"] = valor
     return resultado
