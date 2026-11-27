@@ -1,6 +1,7 @@
 # SIGPesq - Interface (Flask + MySQL)
 
-Interface web do SIGPesq baseada no protótipo do Figma.
+Programa desenvolvido na disciplina de Banco de Dados I para o case SIGPesq. O objetivo
+foi automatizar o gerenciamento de projetos de uma Universidade fictícia (UFNES).
 
 ## Como rodar
 
