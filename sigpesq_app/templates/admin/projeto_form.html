@@ -25,7 +25,7 @@
         <div><label class="rotulo" for="cpf_coordenador">Coordenador (docente)</label>
           <select class="campo" id="cpf_coordenador" name="cpf_coordenador" required>
             <option value="">Selecione...</option>
-            {% for p in opcoes.participantes if p.tipo == 'Docente' and (p.ativo or p.cpf == dados.projeto.cpf_coordenador) %}
+            {% for p in opcoes.participantes if p.tipo == DOCENTE and (p.ativo or p.cpf == dados.projeto.cpf_coordenador) %}
               <option value="{{ p.cpf }}" {{ 'selected' if p.cpf == dados.projeto.cpf_coordenador }}>{{ p.nome }}</option>
             {% endfor %}
           </select></div>
@@ -38,7 +38,7 @@
         <div><label class="rotulo" for="data_fim">Data de Fim</label>
           <input class="campo" type="date" id="data_fim" name="data_fim" required value="{{ dados.projeto.data_fim }}"></div>
         <div class="largo"><label class="rotulo" for="descricao">Descrição</label>
-          <textarea class="campo" id="descricao" name="descricao" required>{{ dados.projeto.descricao }}</textarea></div>
+          <textarea class="campo" id="descricao" name="descricao" maxlength="2000" required>{{ dados.projeto.descricao }}</textarea></div>
         {% if not novo %}
         <div><label class="rotulo" for="ativo">Status do cadastro</label>
           <select class="campo pill-select" id="ativo" name="ativo" style="width:auto">
@@ -103,7 +103,7 @@
 <template id="tpl-membro">
   <tr class="linha-nova">
     <td><select class="campo" data-c="cpf"></select></td>
-    <td><select class="campo" data-c="funcao">{% for f in FUNCOES %}<option value="{{ f }}">{{ f }}</option>{% endfor %}</select></td>
+    <td><select class="campo" data-c="funcao">{% for valor, rotulo in FUNCOES.items() %}<option value="{{ valor }}">{{ rotulo }}</option>{% endfor %}</select></td>
     <td data-c="tipo">-</td>
     <td><input class="campo" type="date" data-c="data_entrada"></td>
     <td><input class="campo" type="date" data-c="data_saida" title="Deixe vazio se ainda participa"></td>
@@ -156,6 +156,6 @@
   </div>
 </template>
 
-<script type="application/json" id="dados-form">{{ {'dados': dados, 'opcoes': opcoes, 'tipos': TIPOS_PARTICIPANTE}|tojson }}</script>
+<script type="application/json" id="dados-form">{{ {'dados': dados, 'opcoes': opcoes, 'tipos': TIPOS_PARTICIPANTE, 'funcoes': {'coordenador': COORDENADOR, 'bolsista': BOLSISTA}}|tojson }}</script>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/projeto_form.js') }}"></script>{% endblock %}

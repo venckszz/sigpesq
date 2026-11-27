@@ -10,7 +10,7 @@
       <div><label class="rotulo" for="f-situacao">Situação</label>
         <select class="campo" id="f-situacao" name="situacao">
           <option value="">Todas</option>
-          {% for valor, rotulo in SITUACOES.items() %}<option value="{{ valor }}" {{ 'selected' if filtros.situacao == valor }}>{{ rotulo }}</option>{% endfor %}
+          {% for valor, rotulo in SITUACOES.items() %}<option value="{{ valor }}" {{ 'selected' if filtros.situacao == valor|string }}>{{ rotulo }}</option>{% endfor %}
         </select></div>
       <div><label class="rotulo" for="f-titulo">Título ou descrição</label>
         <input class="campo" id="f-titulo" name="titulo" value="{{ filtros.titulo }}" placeholder="Palavras do título"></div>

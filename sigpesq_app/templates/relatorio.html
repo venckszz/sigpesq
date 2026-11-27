@@ -37,7 +37,7 @@
           {% if g.admin %}<th>CPF</th><th>E-mail</th>{% endif %}</tr></thead>
         <tbody>
         {% for m in equipe %}
-          <tr><td>{{ m.nome }}</td><td>{{ m.funcao }}</td><td>{{ m.tipo|tipo_participante }}</td>
+          <tr><td>{{ m.nome }}</td><td>{{ m.funcao|funcao }}</td><td>{{ m.tipo|tipo_participante }}</td>
             <td>{{ m.data_entrada|data_br }}</td><td>{{ m.data_saida|data_br if m.data_saida else 'Atual' }}</td>
             {% if g.admin %}<td>{{ m.cpf|cpf }}</td><td>{{ m.email_institucional }}</td>{% endif %}</tr>
         {% endfor %}

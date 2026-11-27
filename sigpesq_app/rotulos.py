@@ -1,29 +1,37 @@
-"""Valores dos ENUMs do banco, rótulos para exibição e filtros de formatação."""
+"""Códigos inteiros das listas fechadas (o banco guarda INT; o app valida e mostra o rótulo), rótulos e filtros."""
 
 import re
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
+# Códigos gravados no banco (colunas INT). A ordem dos códigos é a ordem de exibição.
+DOCENTE, DISCENTE, TECNICO_ADMINISTRATIVO = 1, 2, 3
+EM_ANDAMENTO, CONCLUIDO, CANCELADO = 1, 2, 3
+COORDENADOR, BOLSISTA, COLABORADOR = 1, 2, 3
+ARTIGO, CAPITULO_LIVRO, SOFTWARE, RELATORIO_TECNICO = 1, 2, 3, 4
+
 TIPOS_PARTICIPANTE = {
-    "Docente": "Docente",
-    "Discente": "Discente",
-    "Tecnico_Administrativo": "Técnico-Administrativo",
+    DOCENTE: "Docente",
+    DISCENTE: "Discente",
+    TECNICO_ADMINISTRATIVO: "Técnico-Administrativo",
 }
 SITUACOES = {
-    "Em_andamento": "Em andamento",
-    "Concluido": "Concluído",
-    "Cancelado": "Cancelado",
+    EM_ANDAMENTO: "Em andamento",
+    CONCLUIDO: "Concluído",
+    CANCELADO: "Cancelado",
 }
+# classe CSS da barra colorida do card de resultado
+CLASSES_SITUACAO = {EM_ANDAMENTO: "em-andamento", CONCLUIDO: "concluido", CANCELADO: "cancelado"}
 FUNCOES = {
-    "Coordenador": "Coordenador",
-    "Bolsista": "Bolsista",
-    "Colaborador": "Colaborador",
+    COORDENADOR: "Coordenador",
+    BOLSISTA: "Bolsista",
+    COLABORADOR: "Colaborador",
 }
 TIPOS_PRODUCAO = {
-    "Artigo": "Artigo",
-    "Capitulo_Livro": "Capítulo de livro",
-    "Software": "Software",
-    "Relatorio_Tecnico": "Relatório técnico",
+    ARTIGO: "Artigo",
+    CAPITULO_LIVRO: "Capítulo de livro",
+    SOFTWARE: "Software",
+    RELATORIO_TECNICO: "Relatório técnico",
 }
 TIPOS_FOMENTO_SUGERIDOS = ["Bolsa", "Auxílio", "Convênio"]
 AGENCIAS_SUGERIDAS = ["CNPq", "CAPES", "FAPES", "FINEP"]
@@ -54,6 +62,15 @@ def cpf_formatado(cpf):
     if cpf and len(cpf) == 11:
         return f"{cpf[:3]}.{cpf[3:6]}.{cpf[6:9]}-{cpf[9:]}"
     return cpf or ""
+
+
+def codigo(valor, lista):
+    """Converte o valor recebido (form, JSON ou URL) no código inteiro, ou None se não for da lista."""
+    try:
+        numero = int(valor)
+    except (TypeError, ValueError):
+        return None
+    return numero if numero in lista else None
 
 
 def somente_digitos(texto):
@@ -87,7 +104,9 @@ def registrar(app):
         moeda=moeda,
         cpf=cpf_formatado,
         situacao=lambda v: SITUACOES.get(v, v),
+        classe_situacao=lambda v: CLASSES_SITUACAO.get(v, ""),
         tipo_participante=lambda v: TIPOS_PARTICIPANTE.get(v, v),
+        funcao=lambda v: FUNCOES.get(v, v),
         tipo_producao=lambda v: TIPOS_PRODUCAO.get(v, v),
     )
     from .icones import icone
@@ -98,4 +117,7 @@ def registrar(app):
         TIPOS_PARTICIPANTE=TIPOS_PARTICIPANTE,
         FUNCOES=FUNCOES,
         TIPOS_PRODUCAO=TIPOS_PRODUCAO,
+        DOCENTE=DOCENTE,
+        COORDENADOR=COORDENADOR,
+        BOLSISTA=BOLSISTA,
     )

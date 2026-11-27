@@ -56,6 +56,6 @@ sigpesq_app/
   publico.py            pesquisa (RF18), resultados, consulta de projeto
   admin.py              painel, meus projetos, cadastro/edição de projeto + validações
   cadastros.py          participantes e consulta de financiamentos
-  rotulos.py            valores dos ENUMs e formatação (datas, R$, CPF)
+  rotulos.py            códigos INT das listas fechadas (tipo, situação...), rótulos e formatação (datas, R$, CPF)
   templates/ static/    telas, CSS (cores/fonte do Figma) e animações
 ```

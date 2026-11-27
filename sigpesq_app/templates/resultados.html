@@ -26,7 +26,7 @@
 {% if projetos %}
 <div class="lista-projetos">
   {% for p in projetos %}
-  <article class="card-projeto anima {{ p.situacao }} {{ '' if p.ativo else 'inativo' }}" style="--i:{{ loop.index0 }}">
+  <article class="card-projeto anima {{ p.situacao|classe_situacao }} {{ '' if p.ativo else 'inativo' }}" style="--i:{{ loop.index0 }}">
     <a href="{{ url_for('publico.projeto', codigo=p.codigo_projeto) }}" style="position:absolute; inset:0; z-index:1" aria-label="Abrir {{ p.titulo_projeto }}"></a>
     <span class="rotulo">Título do projeto</span>
     <h2>{{ p.titulo_projeto }}{% if not p.ativo %}<span class="selo">Inativo</span>{% endif %}</h2>

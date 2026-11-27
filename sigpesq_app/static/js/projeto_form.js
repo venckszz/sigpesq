@@ -6,7 +6,8 @@
   const form = $("#form-projeto");
   if (!form) return;
 
-  const { dados, opcoes, tipos } = JSON.parse($("#dados-form").textContent);
+  // funcoes: códigos INT das funções no vínculo (ex.: {coordenador: 1, bolsista: 2}), enviados pelo servidor
+  const { dados, opcoes, tipos, funcoes } = JSON.parse($("#dados-form").textContent);
   const novo = dados.modo === "novo";
   const pessoas = new Map(opcoes.participantes.map((p) => [p.cpf, p]));
 
@@ -47,19 +48,19 @@
     const tr = clonar("tpl-membro");
     const sel = c(tr, "cpf");
     opcoesPessoas(sel, m.cpf);
-    c(tr, "funcao").value = m.funcao || "Bolsista";
+    c(tr, "funcao").value = String(m.funcao || funcoes.bolsista);
     c(tr, "data_entrada").value = m.data_entrada || dataInicio.value || "";
     c(tr, "data_saida").value = m.data_saida || "";
     if (travado) {
       tr.dataset.coordenador = "1";
       sel.disabled = true;
       c(tr, "funcao").disabled = true;
-      c(tr, "funcao").value = "Coordenador";
+      c(tr, "funcao").value = String(funcoes.coordenador);
       $("[data-remover]", tr).hidden = true;
       corpoEquipe.prepend(tr);
     } else {
-      // "Coordenador" é exclusivo do coordenador do projeto (RN05)
-      $('option[value="Coordenador"]', c(tr, "funcao"))?.remove();
+      // a função Coordenador é exclusiva do coordenador do projeto (RN05)
+      $(`option[value="${funcoes.coordenador}"]`, c(tr, "funcao"))?.remove();
       corpoEquipe.append(tr);
     }
     sel.addEventListener("change", () => preencherPessoa(tr));
@@ -82,11 +83,11 @@
       preencherPessoa(travada);
       travada.classList.remove("linha-nova"); void travada.offsetWidth; travada.classList.add("linha-nova");
     } else {
-      adicionarMembro({ cpf, funcao: "Coordenador", ...datas }, true);
+      adicionarMembro({ cpf, funcao: funcoes.coordenador, ...datas }, true);
     }
   }
 
-  dados.equipe.forEach((m) => adicionarMembro(m, m.funcao === "Coordenador" && m.cpf === dados.projeto.cpf_coordenador));
+  dados.equipe.forEach((m) => adicionarMembro(m, Number(m.funcao) === funcoes.coordenador && m.cpf === dados.projeto.cpf_coordenador));
   if (selCoord.value && !$('tr[data-coordenador="1"]', corpoEquipe)) sincronizarCoordenador();
   selCoord.addEventListener("change", sincronizarCoordenador);
   dataInicio.addEventListener("change", () => {

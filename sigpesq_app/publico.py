@@ -6,7 +6,7 @@ from flask import Blueprint, abort, g, redirect, render_template, request, url_f
 
 from .auth import pode_editar
 from .db import consultar
-from .rotulos import SITUACOES
+from .rotulos import SITUACOES, codigo
 
 bp = Blueprint("publico", __name__)
 
@@ -14,6 +14,7 @@ POR_PAGINA = 10
 ORDENACOES = {
     "titulo": ("Título", "p.titulo_projeto"),
     "coordenador": ("Coordenador", "c.nome"),
+    # situacao é um código INT; a ordem dos códigos é Em andamento, Concluído, Cancelado
     "situacao": ("Situação", "p.situacao"),
     "codigo": ("Código", "p.codigo_projeto"),
 }
@@ -48,9 +49,10 @@ def buscar_projetos(filtros, ordem="titulo", pagina=1, somente_designados_de=Non
     if filtros.get("coordenador"):
         condicoes.append("c.nome LIKE %s")
         params.append(f"%{filtros['coordenador']}%")
-    if filtros.get("situacao") in SITUACOES:
+    situacao = codigo(filtros.get("situacao"), SITUACOES)
+    if situacao is not None:
         condicoes.append("p.situacao = %s")
-        params.append(filtros["situacao"])
+        params.append(situacao)
     if filtros.get("participante"):
         condicoes.append("""EXISTS (SELECT 1 FROM vinculo v
                 JOIN participante pa ON pa.cpf = v.cpf_participante
@@ -123,11 +125,12 @@ def carregar_projeto(codigo):
 
 
 def detalhes_projeto(codigo, incluir_inativos=False):
+    # funcao é um código INT na ordem Coordenador, Bolsista, Colaborador
     equipe = consultar(
         """SELECT v.*, pa.nome, pa.tipo, pa.cpf, pa.email_institucional
            FROM vinculo v JOIN participante pa ON pa.cpf = v.cpf_participante
            WHERE v.codigo_projeto = %s
-           ORDER BY FIELD(v.funcao, 'Coordenador', 'Bolsista', 'Colaborador'), pa.nome""",
+           ORDER BY v.funcao, pa.nome""",
         (codigo,))
     filtro_ativo = "" if incluir_inativos else "AND ativo = 1"
     producoes = consultar(

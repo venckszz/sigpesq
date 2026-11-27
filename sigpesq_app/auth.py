@@ -9,7 +9,7 @@ from flask import (Blueprint, abort, flash, g, redirect, render_template, reques
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from .db import commit, consultar, executar
-from .rotulos import somente_digitos
+from .rotulos import TECNICO_ADMINISTRATIVO, somente_digitos
 
 bp = Blueprint("auth", __name__)
 
@@ -50,7 +50,7 @@ def registrar(app):
         pessoa = consultar("SELECT nome, tipo, ativo FROM participante WHERE cpf = %s", (cpf,), um=True)
         if pessoa is None:
             raise click.ClickException("Participante não encontrado. Cadastre-o antes.")
-        if pessoa["tipo"] != "Tecnico_Administrativo":
+        if pessoa["tipo"] != TECNICO_ADMINISTRATIVO:
             raise click.ClickException("RN20: o administrador deve ser técnico-administrativo.")
         if not pessoa["ativo"]:
             raise click.ClickException("Participante está inativo.")

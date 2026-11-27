@@ -233,8 +233,8 @@ select.campo { cursor: pointer; appearance: none; padding-right: 26px;
 }
 .card-projeto:hover { transform: translateY(-3px); box-shadow: var(--sombra-alta); border-color: #c8d3e6; }
 .card-projeto:hover::before { width: 9px; left: -14px; }
-.card-projeto.Concluido { --barra: var(--verde); }
-.card-projeto.Cancelado { --barra: var(--vermelho); }
+.card-projeto.concluido { --barra: var(--verde); }
+.card-projeto.cancelado { --barra: var(--vermelho); }
 .card-projeto.inativo { opacity: .62; }
 .card-projeto h2 { font-size: clamp(18px, 2.2vw, 24px); font-weight: 500; margin: 2px 0 14px; line-height: 1.25; }
 .card-projeto .meta { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 12px; }

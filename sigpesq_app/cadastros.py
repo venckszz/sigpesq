@@ -9,7 +9,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 
 from .auth import login_obrigatorio
 from .db import commit, consultar, executar, rollback
-from .rotulos import TIPOS_PARTICIPANTE, somente_digitos
+from .rotulos import DOCENTE, TECNICO_ADMINISTRATIVO, TIPOS_PARTICIPANTE, codigo, somente_digitos
 
 bp = Blueprint("cadastros", __name__, url_prefix="/admin")
 
@@ -22,12 +22,12 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 @login_obrigatorio
 def participantes():
     busca = request.args.get("busca", "").strip()
-    tipo = request.args.get("tipo", "")
+    tipo = codigo(request.args.get("tipo"), TIPOS_PARTICIPANTE)
     condicoes, params = [], []
     if busca:
         condicoes.append("(p.nome LIKE %s OR p.cpf LIKE %s OR p.email_institucional LIKE %s)")
         params += [f"%{busca}%", f"%{somente_digitos(busca) or busca}%", f"%{busca}%"]
-    if tipo in TIPOS_PARTICIPANTE:
+    if tipo is not None:
         condicoes.append("p.tipo = %s")
         params.append(tipo)
     where = ("WHERE " + " AND ".join(condicoes)) if condicoes else ""
@@ -44,7 +44,7 @@ def _form_participante(original=None):
         "cpf": original["cpf"] if original else somente_digitos(form.get("cpf")),
         "nome": form.get("nome", "").strip(),
         "email_institucional": form.get("email_institucional", "").strip().lower(),
-        "tipo": form.get("tipo", ""),
+        "tipo": codigo(form.get("tipo"), TIPOS_PARTICIPANTE),
         "ativo": form.get("ativo", "1") == "1",
     }
     erros = []
@@ -59,13 +59,13 @@ def _form_participante(original=None):
     elif consultar("SELECT 1 FROM participante WHERE email_institucional = %s AND cpf <> %s",
                    (dados["email_institucional"], dados["cpf"]), um=True):
         erros.append("Este e-mail já pertence a outro participante.")
-    if dados["tipo"] not in TIPOS_PARTICIPANTE:
+    if dados["tipo"] is None:
         erros.append("RN02: escolha o tipo (Docente, Discente ou Técnico-Administrativo).")
     if original:
-        if original["tipo"] == "Docente" and dados["tipo"] != "Docente" and consultar(
+        if original["tipo"] == DOCENTE and dados["tipo"] != DOCENTE and consultar(
                 "SELECT 1 FROM projeto WHERE cpf_coordenador = %s", (dados["cpf"],), um=True):
             erros.append("RN06: este docente coordena projetos; o tipo não pode deixar de ser Docente.")
-        if original["tipo"] == "Tecnico_Administrativo" and dados["tipo"] != "Tecnico_Administrativo" \
+        if original["tipo"] == TECNICO_ADMINISTRATIVO and dados["tipo"] != TECNICO_ADMINISTRATIVO \
                 and consultar("SELECT 1 FROM administrador WHERE cpf = %s AND ativo = 1", (dados["cpf"],), um=True):
             erros.append("RN20: este técnico é administrador; o tipo não pode ser alterado.")
     return dados, erros
@@ -74,7 +74,7 @@ def _form_participante(original=None):
 @bp.route("/participantes/novo", methods=["GET", "POST"])
 @login_obrigatorio
 def novo_participante():
-    dados, erros = {"cpf": "", "nome": "", "email_institucional": "", "tipo": "", "ativo": True}, []
+    dados, erros = {"cpf": "", "nome": "", "email_institucional": "", "tipo": None, "ativo": True}, []
     if request.method == "POST":
         dados, erros = _form_participante()
         if not erros:

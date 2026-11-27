@@ -9,12 +9,14 @@ from .auth import exigir_designacao, login_obrigatorio
 from .db import commit, consultar, executar, rollback
 from .publico import (ORDENACOES, buscar_projetos, carregar_projeto, detalhes_projeto,
                       filtros_da_requisicao)
-from .rotulos import (AGENCIAS_SUGERIDAS, FUNCOES, SITUACOES, TIPOS_FOMENTO_SUGERIDOS,
-                      TIPOS_PRODUCAO, data_iso, para_data, para_decimal)
+from .rotulos import (AGENCIAS_SUGERIDAS, COORDENADOR, DOCENTE, EM_ANDAMENTO, FUNCOES, SITUACOES,
+                      TIPOS_FOMENTO_SUGERIDOS, TIPOS_PRODUCAO, codigo as codigo_da_lista, data_iso,
+                      para_data, para_decimal)
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
 ANO_MIN, ANO_MAX = 1900, 2100
+DESCRICAO_MAX = 2000  # projeto.descricao é varchar(2000)
 
 
 @bp.route("/")
@@ -66,7 +68,7 @@ def novo_projeto():
     dados = {
         "modo": "novo",
         "projeto": {"codigo_projeto": "", "titulo_projeto": "", "descricao": "",
-                    "data_inicio": "", "data_fim": "", "situacao": "Em_andamento",
+                    "data_inicio": "", "data_fim": "", "situacao": EM_ANDAMENTO,
                     "cpf_coordenador": "", "ativo": True},
         "equipe": [], "producoes": [], "financiamentos": [],
         "admins": [g.admin["cpf"]],
@@ -127,7 +129,7 @@ def _validar(dados, modo, codigo_original):
     titulo = (p.get("titulo_projeto") or "").strip()
     descricao = (p.get("descricao") or "").strip()
     inicio, fim = para_data(p.get("data_inicio")), para_data(p.get("data_fim"))
-    situacao = p.get("situacao")
+    situacao = codigo_da_lista(p.get("situacao"), SITUACOES)
     cpf_coord = p.get("cpf_coordenador") or ""
 
     # RN09: todos os campos do projeto são obrigatórios
@@ -144,18 +146,20 @@ def _validar(dados, modo, codigo_original):
         erros.add("O título deve ter no máximo 255 caracteres.")
     if not descricao:
         erros.add("Informe a descrição do projeto.")
+    elif len(descricao) > DESCRICAO_MAX:
+        erros.add(f"A descrição deve ter no máximo {DESCRICAO_MAX} caracteres.")
     if not inicio or not fim:
         erros.add("Informe datas de início e de fim válidas.")
     elif fim <= inicio:
         erros.add("RN10: a data de fim deve ser posterior à data de início.")
-    if situacao not in SITUACOES:
+    if situacao is None:
         erros.add("RN07: escolha a situação (Em andamento, Concluído ou Cancelado).")
 
     coordenador = consultar(
         "SELECT nome, tipo, ativo FROM participante WHERE cpf = %s", (cpf_coord,), um=True)
     if coordenador is None:
         erros.add("RN05: escolha o coordenador do projeto.")
-    elif coordenador["tipo"] != "Docente":
+    elif coordenador["tipo"] != DOCENTE:
         erros.add("RN06: o coordenador deve ser um docente.")
 
     # Equipe (RF07, RN11, RN12)
@@ -171,12 +175,12 @@ def _validar(dados, modo, codigo_original):
             erros.add(f"Equipe: {nome} aparece mais de uma vez.")
             continue
         vistos.add(cpf)
-        funcao = membro.get("funcao")
-        if funcao not in FUNCOES:
+        funcao = codigo_da_lista(membro.get("funcao"), FUNCOES)
+        if funcao is None:
             erros.add(f"RN11: informe a função de {nome}.")
-        elif funcao == "Coordenador" and cpf != cpf_coord:
+        elif funcao == COORDENADOR and cpf != cpf_coord:
             erros.add(f"RN05: {nome} não pode ter a função Coordenador; o projeto tem um único coordenador.")
-        elif cpf == cpf_coord and funcao != "Coordenador":
+        elif cpf == cpf_coord and funcao != COORDENADOR:
             erros.add(f"{nome} é o coordenador e deve ter a função Coordenador.")
         entrada = para_data(membro.get("data_entrada"))
         saida = para_data(membro.get("data_saida")) if membro.get("data_saida") else None
@@ -196,7 +200,7 @@ def _validar(dados, modo, codigo_original):
         equipe.append((cpf, funcao, entrada, saida))
 
     if coordenador is not None and cpf_coord not in vistos and inicio:
-        equipe.insert(0, (cpf_coord, "Coordenador", inicio, None))  # coordenador entra na equipe
+        equipe.insert(0, (cpf_coord, COORDENADOR, inicio, None))  # coordenador entra na equipe
 
     # Produções (RF06, RF09, RN16, RN17, RN18)
     producoes = []
@@ -204,7 +208,8 @@ def _validar(dados, modo, codigo_original):
         rotulo = (prod.get("titulo") or "").strip() or f"produção {i}"
         if not (prod.get("titulo") or "").strip():
             erros.add(f"Produção {i}: informe o título.")
-        if prod.get("tipo") not in TIPOS_PRODUCAO:
+        tipo_producao = codigo_da_lista(prod.get("tipo"), TIPOS_PRODUCAO)
+        if tipo_producao is None:
             erros.add(f"RN17: escolha o tipo de '{rotulo}'.")
         try:
             ano = int(prod.get("ano"))
@@ -225,7 +230,7 @@ def _validar(dados, modo, codigo_original):
             erros.add(f"RN16: todos os autores de '{rotulo}' devem ser participantes cadastrados.")
         producoes.append({
             "codigo": prod.get("codigo_producao") or None, "titulo": (prod.get("titulo") or "").strip(),
-            "tipo": prod.get("tipo"), "ano": ano, "meio": meio, "autores": autores,
+            "tipo": tipo_producao, "ano": ano, "meio": meio, "autores": autores,
             "ativo": bool(prod.get("ativo", True)),
         })
 
