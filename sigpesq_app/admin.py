@@ -366,7 +366,12 @@ def salvar_projeto():
         # Produções são entidades: atualizadas ou criadas, nunca excluídas (RN19)
         existentes = {l["codigo_producao"] for l in consultar(
             "SELECT codigo_producao FROM producao_cientifica WHERE codigo_projeto = %s", (codigo,))}
-        proximo = max([int(c) for c in existentes if c.isdigit()] + [0]) + 1
+        # códigos no padrão da carga inicial: PROD0001, PROD0002... (numeração única no banco, cabe no char(8));
+        # FOR UPDATE trava as linhas lidas até o commit, para duas gravações simultâneas não gerarem o mesmo número
+        ultimo = consultar(
+            """SELECT MAX(CAST(SUBSTRING(codigo_producao, 5) AS UNSIGNED)) AS n FROM producao_cientifica
+               WHERE codigo_producao REGEXP '^PROD[0-9]+$' FOR UPDATE""", um=True)["n"]
+        proximo = (ultimo or 0) + 1
         for prod in producoes:
             campos = (prod["titulo"], prod["tipo"], prod["ano"], prod["meio"], prod["ativo"])
             if prod["codigo"] in existentes:
@@ -376,7 +381,7 @@ def salvar_projeto():
                          campos + (codigo, prod["codigo"]))
                 cod_prod = prod["codigo"]
             else:
-                cod_prod = str(proximo)
+                cod_prod = f"PROD{proximo:04d}"
                 proximo += 1
                 executar("""INSERT INTO producao_cientifica (titulo_producao, tipo_producao,
                                 ano_publicacao, meio_divulgacao, ativo, codigo_projeto, codigo_producao)
