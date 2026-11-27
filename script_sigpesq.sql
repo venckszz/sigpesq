@@ -31,7 +31,7 @@ CREATE TABLE financiamento (
 );
 
 CREATE TABLE projeto (
-	codigo_projeto varchar(8) PRIMARY KEY,
+	codigo_projeto char(8) PRIMARY KEY,
     titulo_projeto varchar(255) NOT NULL,
     descricao varchar(2000) NOT NULL,
     data_inicio date NOT NULL,
@@ -50,7 +50,7 @@ CREATE TABLE projeto (
 
 CREATE TABLE vinculo (
 	cpf_participante char(11),
-    codigo_projeto varchar(8),
+    codigo_projeto char(8),
     funcao int NOT NULL,
     data_entrada date NOT NULL,
 	data_saida date,
@@ -61,8 +61,8 @@ CREATE TABLE vinculo (
 
 
 CREATE TABLE producao_cientifica (
-	codigo_projeto varchar(8),
-	codigo_producao varchar(8),
+	codigo_projeto char(8),
+	codigo_producao char(8),
     titulo_producao varchar(255) NOT NULL,
     tipo_producao int NOT NULL,
     ano_publicacao int NOT NULL,
@@ -74,8 +74,8 @@ CREATE TABLE producao_cientifica (
 
 CREATE TABLE autoria (
 	cpf_autor char(11),
-    codigo_projeto varchar(8),
-    codigo_producao varchar(8),
+    codigo_projeto char(8),
+    codigo_producao char(8),
     PRIMARY KEY (cpf_autor, codigo_projeto, codigo_producao),
 	CONSTRAINT fk_autoria_autor FOREIGN KEY (cpf_autor) REFERENCES participante(cpf),
 	CONSTRAINT fk_autoria_producao FOREIGN KEY (codigo_projeto, codigo_producao) 
@@ -84,7 +84,7 @@ CREATE TABLE autoria (
 
 CREATE TABLE designacao (
 	cpf_admin char(11),
-    codigo_projeto varchar(8),
+    codigo_projeto char(8),
     PRIMARY KEY (cpf_admin, codigo_projeto),
 	CONSTRAINT fk_designacao_admin FOREIGN KEY (cpf_admin) REFERENCES administrador(cpf),
 	CONSTRAINT fk_designacao_projeto FOREIGN KEY (codigo_projeto) REFERENCES projeto(codigo_projeto)
