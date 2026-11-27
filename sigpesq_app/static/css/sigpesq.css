@@ -1,4 +1,4 @@
-/* SIGPesq - identidade extraída do protótipo do Figma (Montserrat, azuis UFNES) */
+/* SIGPesq - cores do protótipo do Figma (azuis UFNES); fonte IBM Plex Sans */
 :root {
   --azul: #3d66a1;          /* navbar, cabeçalhos, botões */
   --azul-forte: #2d57b3;    /* barras e foco */
@@ -29,7 +29,7 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  font-family: "Montserrat", system-ui, sans-serif;
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
   color: var(--texto);
   background: var(--branco);
   -webkit-font-smoothing: antialiased;
@@ -110,7 +110,7 @@ tr.anima { animation-name: aparecer; }
   background: var(--cor); color: var(--branco);
   border: 0; border-radius: 6px;
   padding: 10px 22px;
-  font: 500 15px "Montserrat", sans-serif; letter-spacing: .3px;
+  font: 500 15px "IBM Plex Sans", sans-serif; letter-spacing: .3px;
   text-decoration: none; cursor: pointer;
   box-shadow: 0 2px 4px rgba(0, 0, 0, .18);
   transition: transform var(--rapido) var(--curva), box-shadow var(--rapido), background var(--rapido), filter var(--rapido);
@@ -178,7 +178,7 @@ tr.anima { animation-name: aparecer; }
   border: 0; border-bottom: 1.5px solid #c9ccd4;
   background: transparent;
   padding: 8px 2px;
-  font: 500 16px "Montserrat", sans-serif; color: var(--texto);
+  font: 500 16px "IBM Plex Sans", sans-serif; color: var(--texto);
   border-radius: 0;
   transition: border-color var(--rapido), background var(--rapido), box-shadow var(--rapido);
 }
@@ -262,7 +262,7 @@ select.campo { cursor: pointer; appearance: none; padding-right: 26px;
 .aba {
   border: 0; cursor: pointer;
   background: var(--cinza-aba); color: var(--branco);
-  font: 400 17px "Montserrat", sans-serif;
+  font: 400 17px "IBM Plex Sans", sans-serif;
   padding: 10px 20px; min-width: 150px;
   border-radius: 2px 2px 0 0;
   transition: background var(--medio) var(--curva), transform var(--rapido), padding var(--medio) var(--curva);
@@ -365,6 +365,7 @@ table.tabela { width: 100%; border-collapse: collapse; font-size: 14px; }
 .aviso.sucesso { border-left-color: var(--verde); }
 .aviso.erro { border-left-color: var(--vermelho); }
 .aviso.atencao { border-left-color: var(--laranja); }
+.aviso.liso { border-left: 0; padding-left: 16px; }
 .aviso.saindo { animation: aviso-sai 320ms var(--curva) both; }
 .aviso button { border: 0; background: none; cursor: pointer; color: var(--cinza-rotulo); font-size: 18px; line-height: 1; }
 @keyframes aviso-entra { from { opacity: 0; transform: translateX(40px) scale(.96); } }
@@ -380,7 +381,7 @@ table.tabela { width: 100%; border-collapse: collapse; font-size: 14px; }
 .login-imagem { position: relative; overflow: hidden; background: linear-gradient(160deg, #3d66a1 0%, #2d57b3 45%, #5095fc 100%); }
 .login-imagem img { width: 100%; height: 100%; object-fit: cover; display: block; animation: zoom-lento 9s ease-out both; }
 .login-imagem .padrao { position: absolute; inset: 0; opacity: .18; background-image: radial-gradient(circle at 1px 1px, #fff 1.2px, transparent 0); background-size: 22px 22px; }
-.link-discreto { align-self: flex-start; background: none; border: 0; padding: 0; color: var(--texto-suave); font: 400 13px "Montserrat", sans-serif; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.link-discreto { align-self: flex-start; background: none; border: 0; padding: 0; color: var(--texto-suave); font: 400 13px "IBM Plex Sans", sans-serif; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .dica-senha { font-size: 13px; color: var(--texto-suave); background: #f3f6fb; border-radius: 6px; margin-top: 10px; display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--medio) var(--curva); }
 .dica-senha > div { overflow: hidden; }
 .dica-senha.aberta { grid-template-rows: 1fr; }
@@ -394,13 +395,12 @@ table.tabela { width: 100%; border-collapse: collapse; font-size: 14px; }
 /* ------------------------------------------------------------ relatório do projeto (tela e impressão/PDF) */
 .relatorio .secao { padding: 34px clamp(16px, 4vw, 48px); border-bottom: 1px solid #eceef3; }
 .relatorio .secao > h2 { text-align: center; font-size: 26px; margin-bottom: 26px; }
-.relatorio .secao > .ajuda { text-align: center; margin: 10px 0 0; }
-.relatorio-cabecalho { padding-bottom: 22px; }
-.relatorio-marca { font-size: 12px; letter-spacing: .6px; text-transform: uppercase; opacity: .85; margin-bottom: 8px; }
-.relatorio .bloco-producao:hover { box-shadow: none; }
+.relatorio-cabecalho { padding: 36px clamp(16px, 4vw, 48px) 22px; border-bottom: 2px solid var(--azul); text-align: center; }
+.relatorio-cabecalho h1 { font-size: clamp(20px, 2.4vw, 26px); font-weight: 600; line-height: 1.3; }
+.relatorio-marca { font-size: 12px; letter-spacing: .8px; text-transform: uppercase; color: var(--cinza-rotulo); margin-bottom: 8px; }
+.relatorio .tabela-wrap { border-radius: 0; }
 .relatorio .tabela tbody tr:hover { background: none; }
 .vazio-relatorio { text-align: center; color: var(--cinza-rotulo); margin: 0; }
-.relatorio-rodape { padding: 16px clamp(16px, 4vw, 48px); font-size: 12px; color: var(--cinza-rotulo); text-align: center; }
 
 @media print {
   @page { size: A4; margin: 14mm 12mm; }
@@ -410,7 +410,8 @@ table.tabela { width: 100%; border-collapse: collapse; font-size: 14px; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .cartao { box-shadow: none; border: 0; overflow: visible; }
-  .relatorio .projeto-cabecalho { border-radius: 6px; }
+  .relatorio-cabecalho { padding: 0 0 12px; }
+  .relatorio-cabecalho h1 { font-size: 20px; }
   .relatorio .secao { padding: 18px 0; }
   .relatorio .secao > h2 { font-size: 18px; margin-bottom: 14px; break-after: avoid; page-break-after: avoid; }
   .relatorio .grade { gap: 12px 24px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -423,9 +424,7 @@ table.tabela { width: 100%; border-collapse: collapse; font-size: 14px; }
   .relatorio .tabela th { font-size: 11px; padding: 6px; }
   .relatorio .tabela td { padding: 5px 6px; }
   .relatorio .tabela tr { break-inside: avoid; page-break-inside: avoid; }
-  .relatorio .bloco-producao { padding: 12px 14px; margin-bottom: 10px; break-inside: avoid; page-break-inside: avoid; background: none; }
-  .relatorio .bloco-producao .cabeca { margin-bottom: 8px; }
-  .relatorio-rodape { padding: 10px 0 0; }
+  .relatorio .item-lista { padding: 12px 0; break-inside: avoid; page-break-inside: avoid; }
 }
 
 /* ------------------------------------------------------------ acessibilidade: menos movimento */

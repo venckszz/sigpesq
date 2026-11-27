@@ -8,14 +8,14 @@
       <div><label class="rotulo" for="f-coord">Coordenador</label>
         <input class="campo" id="f-coord" name="coordenador" value="{{ filtros.coordenador }}" placeholder="Nome do docente"></div>
       <div><label class="rotulo" for="f-situacao">Situação</label>
-        <select class="campo pill-select" id="f-situacao" name="situacao">
+        <select class="campo" id="f-situacao" name="situacao">
           <option value="">Todas</option>
           {% for valor, rotulo in SITUACOES.items() %}<option value="{{ valor }}" {{ 'selected' if filtros.situacao == valor }}>{{ rotulo }}</option>{% endfor %}
         </select></div>
       <div><label class="rotulo" for="f-titulo">Título ou descrição</label>
         <input class="campo" id="f-titulo" name="titulo" value="{{ filtros.titulo }}" placeholder="Palavras do título"></div>
       <div><label class="rotulo" for="f-part">Participante</label>
-        <input class="campo" id="f-part" name="participante" value="{{ filtros.participante }}" placeholder="Nome de quem participa"></div>
+        <input class="campo" id="f-part" name="participante" value="{{ filtros.participante }}" placeholder="Nome do participante"></div>
       <div><label class="rotulo" for="f-agencia">Agência financiadora</label>
         <select class="campo" id="f-agencia" name="agencia">
           <option value="">Todas</option>

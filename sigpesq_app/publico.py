@@ -1,7 +1,6 @@
 """Telas públicas: início, pesquisa (RF18), resultados e consulta de projeto (RF02, RF11, RF12)."""
 
 import math
-from datetime import datetime
 
 from flask import Blueprint, abort, g, redirect, render_template, request, url_for
 
@@ -169,4 +168,4 @@ def relatorio(codigo):
     equipe, producoes, financiamentos = detalhes_projeto(codigo)
     return render_template(
         "relatorio.html", projeto=dados, equipe=equipe, producoes=producoes,
-        financiamentos=financiamentos, gerado_em=datetime.now())
+        financiamentos=financiamentos)

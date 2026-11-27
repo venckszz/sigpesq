@@ -8,11 +8,10 @@
 <p class="ajuda nao-imprimir" style="text-align:right;margin:-6px 0 16px">Para gerar o PDF, escolha "Salvar como PDF" no destino da impressão.</p>
 
 <article class="cartao relatorio anima" style="--i:1">
-  <div class="projeto-cabecalho relatorio-cabecalho">
-    <div class="relatorio-marca"><b>SIGPESQ</b> UFNES - Relatório do projeto</div>
-    <h1>Projeto {{ projeto.codigo_projeto }} - {{ projeto.titulo_projeto }}</h1>
-    <div class="selos">{% if not projeto.ativo %}<span class="selo">Inativo</span>{% endif %}</div>
-  </div>
+  <header class="relatorio-cabecalho">
+    <div class="relatorio-marca">SIGPesq UFNES - Relatório do projeto</div>
+    <h1>Projeto {{ projeto.codigo_projeto }} - {{ projeto.titulo_projeto }}{% if not projeto.ativo %}<span class="selo">Inativo</span>{% endif %}</h1>
+  </header>
 
   {# ----------------------------------------------------- Informações #}
   <section class="secao info">
@@ -45,7 +44,6 @@
         </tbody>
       </table>
     </div>
-    <p class="ajuda">{{ equipe|length }} participante{{ 's' if equipe|length != 1 }}.{% if not g.admin %} CPF e e-mail não são exibidos na consulta pública (LGPD).{% endif %}</p>
     {% else %}<p class="vazio-relatorio">Nenhum participante vinculado.</p>{% endif %}
   </section>
 
@@ -53,8 +51,7 @@
   <section class="secao info">
     <h2>Produções</h2>
     {% for prod in producoes %}
-      <div class="bloco-producao">
-        <div class="cabeca"><strong>Produção {{ loop.index }}</strong></div>
+      <div class="item-lista">
         <div class="grade">
           <div><span class="rotulo">Título da Produção</span><div class="valor">{{ prod.titulo_producao }}</div></div>
           <div><span class="rotulo">Tipo da Produção</span><div class="valor">{{ prod.tipo_producao|tipo_producao }}</div></div>
@@ -71,8 +68,7 @@
   <section class="secao info">
     <h2>Financiamento</h2>
     {% for f in financiamentos %}
-      <div class="bloco-producao">
-        <div class="cabeca"><strong>{{ f.programa }}</strong></div>
+      <div class="item-lista">
         <div class="grade">
           <div><span class="rotulo">Programa</span><div class="valor">{{ f.programa }}</div></div>
           <div><span class="rotulo">Agência</span><div class="valor">{{ f.agencia }}</div></div>
@@ -84,7 +80,5 @@
       </div>
     {% else %}<p class="vazio-relatorio">Este projeto não possui financiamento.</p>{% endfor %}
   </section>
-
-  <footer class="relatorio-rodape">Relatório gerado pelo SIGPesq em {{ gerado_em.strftime('%d/%m/%Y às %H:%M') }}.</footer>
 </article>
 {% endblock %}

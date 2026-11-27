@@ -5,7 +5,7 @@
 <div class="topo-lista anima">
   <div>
     <h1>{{ titulo }}</h1>
-    <div class="contagem">{{ total }} projeto{{ 's' if total != 1 }} encontrado{{ 's' if total != 1 }}</div>
+    <div class="contagem neutra">{{ total }} projeto{{ 's' if total != 1 }} encontrado{{ 's' if total != 1 }}</div>
   </div>
   <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap">
     {% if not meus %}<a class="botao secundario pequeno" href="{{ url_for('publico.pesquisa', **filtros) }}">{{ icone('voltar', 16) }} Refinar pesquisa</a>{% endif %}

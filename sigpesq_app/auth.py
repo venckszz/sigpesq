@@ -110,7 +110,7 @@ def login():
         if conta and check_password_hash(conta["senha_hash"], senha):
             session.clear()
             session["admin_cpf"] = conta["cpf"]
-            flash("Bem-vindo(a) ao SIGPesq.", "sucesso")
+            flash("Bem-vindo(a) ao SIGPesq.", "liso")
             return redirect(_destino_seguro(request.args.get("proximo")))
         flash("E-mail ou senha inválidos.", "erro")
     return render_template("login.html", email=email)
