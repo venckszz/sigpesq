@@ -1,6 +1,7 @@
 """Telas públicas: início, pesquisa (RF18), resultados e consulta de projeto (RF02, RF11, RF12)."""
 
 import math
+from datetime import datetime
 
 from flask import Blueprint, abort, g, redirect, render_template, request, url_for
 
@@ -157,3 +158,15 @@ def projeto(codigo):
         "projeto.html", projeto=dados, equipe=equipe, producoes=producoes,
         financiamentos=financiamentos, editavel=pode_editar(codigo),
         aba=request.args.get("aba", "informacoes"))
+
+
+@bp.route("/projeto/<codigo>/relatorio")
+def relatorio(codigo):
+    """Relatório do projeto para impressão / PDF (mesmas regras de acesso da consulta)."""
+    dados = carregar_projeto(codigo)
+    if not dados["ativo"] and g.admin is None:
+        abort(404)
+    equipe, producoes, financiamentos = detalhes_projeto(codigo)
+    return render_template(
+        "relatorio.html", projeto=dados, equipe=equipe, producoes=producoes,
+        financiamentos=financiamentos, gerado_em=datetime.now())

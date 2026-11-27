@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block titulo %}Relatório {{ projeto.codigo_projeto }} - {{ projeto.titulo_projeto }}{% endblock %}
+{% block conteudo %}
+<div class="acoes-topo anima nao-imprimir">
+  <a class="botao secundario pequeno" href="{{ url_for('publico.projeto', codigo=projeto.codigo_projeto) }}">{{ icone('voltar', 16) }} Voltar ao projeto</a>
+  <button type="button" class="botao pequeno" data-imprimir>{{ icone('impressora', 16) }} Imprimir / Salvar em PDF</button>
+</div>
+<p class="ajuda nao-imprimir" style="text-align:right;margin:-6px 0 16px">Para gerar o PDF, escolha "Salvar como PDF" no destino da impressão.</p>
+
+<article class="cartao relatorio anima" style="--i:1">
+  <div class="projeto-cabecalho relatorio-cabecalho">
+    <div class="relatorio-marca"><b>SIGPESQ</b> UFNES - Relatório do projeto</div>
+    <h1>Projeto {{ projeto.codigo_projeto }} - {{ projeto.titulo_projeto }}</h1>
+    <div class="selos">{% if not projeto.ativo %}<span class="selo">Inativo</span>{% endif %}</div>
+  </div>
+
+  {# ----------------------------------------------------- Informações #}
+  <section class="secao info">
+    <h2>Informações</h2>
+    <div class="grade">
+      <div><span class="rotulo">Código do projeto</span><div class="valor">{{ projeto.codigo_projeto }}</div></div>
+      <div><span class="rotulo">Título do Projeto</span><div class="valor">{{ projeto.titulo_projeto }}</div></div>
+      <div><span class="rotulo">Coordenador</span><div class="valor">{{ projeto.coordenador }}</div></div>
+      <div><span class="rotulo">Situação</span><div class="valor">{{ projeto.situacao|situacao }}</div></div>
+      <div><span class="rotulo">Data de Início</span><div class="valor">{{ projeto.data_inicio|data_br }}</div></div>
+      <div><span class="rotulo">Data de Fim</span><div class="valor">{{ projeto.data_fim|data_br }}</div></div>
+      <div class="largo"><span class="rotulo">Descrição</span><div class="texto-longo">{{ projeto.descricao }}</div></div>
+    </div>
+  </section>
+
+  {# ----------------------------------------------------- Equipe (RNF04: CPF e e-mail só para administradores) #}
+  <section class="secao">
+    <h2>Equipe de Participantes do Projeto</h2>
+    {% if equipe %}
+    <div class="tabela-wrap">
+      <table class="tabela">
+        <thead><tr><th>Nome</th><th>Função</th><th>Classificação</th><th>Data entrada</th><th>Data saída</th>
+          {% if g.admin %}<th>CPF</th><th>E-mail</th>{% endif %}</tr></thead>
+        <tbody>
+        {% for m in equipe %}
+          <tr><td>{{ m.nome }}</td><td>{{ m.funcao }}</td><td>{{ m.tipo|tipo_participante }}</td>
+            <td>{{ m.data_entrada|data_br }}</td><td>{{ m.data_saida|data_br if m.data_saida else 'Atual' }}</td>
+            {% if g.admin %}<td>{{ m.cpf|cpf }}</td><td>{{ m.email_institucional }}</td>{% endif %}</tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="ajuda">{{ equipe|length }} participante{{ 's' if equipe|length != 1 }}.{% if not g.admin %} CPF e e-mail não são exibidos na consulta pública (LGPD).{% endif %}</p>
+    {% else %}<p class="vazio-relatorio">Nenhum participante vinculado.</p>{% endif %}
+  </section>
+
+  {# ----------------------------------------------------- Produções #}
+  <section class="secao info">
+    <h2>Produções</h2>
+    {% for prod in producoes %}
+      <div class="bloco-producao">
+        <div class="cabeca"><strong>Produção {{ loop.index }}</strong></div>
+        <div class="grade">
+          <div><span class="rotulo">Título da Produção</span><div class="valor">{{ prod.titulo_producao }}</div></div>
+          <div><span class="rotulo">Tipo da Produção</span><div class="valor">{{ prod.tipo_producao|tipo_producao }}</div></div>
+          <div><span class="rotulo">Ano de publicação</span><div class="valor">{{ prod.ano_publicacao }}</div></div>
+          <div><span class="rotulo">Meio de Divulgação</span><div class="valor">{{ prod.meio_divulgacao }}</div></div>
+          <div class="largo"><span class="rotulo">Autores</span>
+            <div class="valor">{{ prod.autores|map(attribute='nome')|join(', ') or '-' }}</div></div>
+        </div>
+      </div>
+    {% else %}<p class="vazio-relatorio">Nenhuma produção científica registrada.</p>{% endfor %}
+  </section>
+
+  {# ----------------------------------------------------- Financiamento #}
+  <section class="secao info">
+    <h2>Financiamento</h2>
+    {% for f in financiamentos %}
+      <div class="bloco-producao">
+        <div class="cabeca"><strong>{{ f.programa }}</strong></div>
+        <div class="grade">
+          <div><span class="rotulo">Programa</span><div class="valor">{{ f.programa }}</div></div>
+          <div><span class="rotulo">Agência</span><div class="valor">{{ f.agencia }}</div></div>
+          <div><span class="rotulo">Tipo de fomento</span><div class="valor">{{ f.tipo_fomento }}</div></div>
+          <div><span class="rotulo">Valor Total</span><div class="valor">{{ f.valor_total|moeda }}</div></div>
+          <div><span class="rotulo">Início da vigência</span><div class="valor">{{ f.data_inicio|data_br }}</div></div>
+          <div><span class="rotulo">Fim da vigência</span><div class="valor">{{ f.data_fim|data_br }}</div></div>
+        </div>
+      </div>
+    {% else %}<p class="vazio-relatorio">Este projeto não possui financiamento.</p>{% endfor %}
+  </section>
+
+  <footer class="relatorio-rodape">Relatório gerado pelo SIGPesq em {{ gerado_em.strftime('%d/%m/%Y às %H:%M') }}.</footer>
+</article>
+{% endblock %}

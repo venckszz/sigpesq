@@ -126,6 +126,8 @@
   });
 
   /* ---------- utilidades ---------- */
+  $$("[data-imprimir]").forEach((botao) => botao.addEventListener("click", () => window.print()));
+
   $$("[data-enviar-ao-mudar]").forEach((campo) => campo.addEventListener("change", () => campo.form.submit()));
 
   $$("[data-alternar]").forEach((botao) => botao.addEventListener("click", () => {

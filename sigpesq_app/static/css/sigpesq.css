@@ -391,6 +391,43 @@ table.tabela { width: 100%; border-collapse: collapse; font-size: 14px; }
 .erro-pagina h1 { font-size: 32px; margin-bottom: 12px; }
 .erro-pagina p { color: var(--texto-suave); margin-bottom: 26px; }
 
+/* ------------------------------------------------------------ relatório do projeto (tela e impressão/PDF) */
+.relatorio .secao { padding: 34px clamp(16px, 4vw, 48px); border-bottom: 1px solid #eceef3; }
+.relatorio .secao > h2 { text-align: center; font-size: 26px; margin-bottom: 26px; }
+.relatorio .secao > .ajuda { text-align: center; margin: 10px 0 0; }
+.relatorio-cabecalho { padding-bottom: 22px; }
+.relatorio-marca { font-size: 12px; letter-spacing: .6px; text-transform: uppercase; opacity: .85; margin-bottom: 8px; }
+.relatorio .bloco-producao:hover { box-shadow: none; }
+.relatorio .tabela tbody tr:hover { background: none; }
+.vazio-relatorio { text-align: center; color: var(--cinza-rotulo); margin: 0; }
+.relatorio-rodape { padding: 16px clamp(16px, 4vw, 48px); font-size: 12px; color: var(--cinza-rotulo); text-align: center; }
+
+@media print {
+  @page { size: A4; margin: 14mm 12mm; }
+  body { display: block; min-height: 0; }
+  .navbar, .rodape, .avisos, .modal, .nao-imprimir { display: none !important; }
+  .conteudo { max-width: none; padding: 0; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .cartao { box-shadow: none; border: 0; overflow: visible; }
+  .relatorio .projeto-cabecalho { border-radius: 6px; }
+  .relatorio .secao { padding: 18px 0; }
+  .relatorio .secao > h2 { font-size: 18px; margin-bottom: 14px; break-after: avoid; page-break-after: avoid; }
+  .relatorio .grade { gap: 12px 24px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .relatorio .grade .largo { grid-column: 1 / -1; }
+  .relatorio .info .valor { font-size: 13px; }
+  .relatorio .texto-longo { font-size: 12px; }
+  .relatorio .rotulo { font-size: 11px; margin-bottom: 2px; }
+  .relatorio .tabela-wrap { overflow: visible; }
+  .relatorio table.tabela { font-size: 11px; }
+  .relatorio .tabela th { font-size: 11px; padding: 6px; }
+  .relatorio .tabela td { padding: 5px 6px; }
+  .relatorio .tabela tr { break-inside: avoid; page-break-inside: avoid; }
+  .relatorio .bloco-producao { padding: 12px 14px; margin-bottom: 10px; break-inside: avoid; page-break-inside: avoid; background: none; }
+  .relatorio .bloco-producao .cabeca { margin-bottom: 8px; }
+  .relatorio-rodape { padding: 10px 0 0; }
+}
+
 /* ------------------------------------------------------------ acessibilidade: menos movimento */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {

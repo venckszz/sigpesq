@@ -4,12 +4,11 @@
 {% set abas = [('informacoes', 'Informações'), ('equipe', 'Equipe'), ('producoes', 'Produções'), ('financiamento', 'Financiamento')] %}
 {% set aba_ativa = aba if aba in abas|map('first')|list else 'informacoes' %}
 
-{% if editavel or g.admin %}
 <div class="acoes-topo anima">
   {% if g.admin %}<a class="botao secundario pequeno" href="{{ url_for('admin.meus_projetos') }}">{{ icone('voltar', 16) }} Meus projetos</a>{% endif %}
+  <a class="botao pequeno" href="{{ url_for('publico.relatorio', codigo=projeto.codigo_projeto) }}">{{ icone('relatorio', 16) }} Gerar relatório</a>
   {% if editavel %}<a class="botao pequeno" href="{{ url_for('admin.editar_projeto', codigo=projeto.codigo_projeto) }}">{{ icone('lapis', 16) }} Editar projeto</a>{% endif %}
 </div>
-{% endif %}
 
 <section class="cartao anima" style="--i:1" data-abas>
   <div class="projeto-cabecalho">
