@@ -1,17 +1,19 @@
 """Área do administrador: painel, meus projetos (RF19) e cadastro/edição de projeto (RF04-RF09)."""
 
 import re
+from decimal import Decimal
 
 import pymysql
 from flask import Blueprint, abort, flash, g, jsonify, render_template, request, url_for
 
 from .auth import exigir_designacao, login_obrigatorio
+from .cadastros import validar_financiamento
 from .db import commit, consultar, executar, rollback
 from .publico import (ORDENACOES, buscar_projetos, carregar_projeto, detalhes_projeto,
                       filtros_da_requisicao)
 from .rotulos import (AGENCIAS_SUGERIDAS, COORDENADOR, DOCENTE, EM_ANDAMENTO, FUNCOES, SITUACOES,
-                      TIPOS_FOMENTO_SUGERIDOS, TIPOS_PRODUCAO, codigo as codigo_da_lista, data_iso,
-                      para_data, para_decimal)
+                      TIPOS_FOMENTO_SUGERIDOS, TIPOS_PRODUCAO, codigo as codigo_da_lista, data_br,
+                      data_iso, moeda, para_data, para_decimal)
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -49,7 +51,26 @@ def _sugestoes(coluna, padrao):
     return list(dict.fromkeys(padrao + usados))
 
 
-def _opcoes_formulario():
+def _financiamentos_disponiveis(codigo_projeto=None, id_atual=None):
+    """Financiamentos que podem apoiar o projeto: os ativos e o atual (mesmo inativo), com o saldo (RN14).
+
+    O saldo desconta o que outros projetos já receberam; o valor deste projeto continua disponível para ele."""
+    lista = consultar(
+        """SELECT f.id_financiamento, f.programa, f.agencia, f.tipo_fomento, f.valor_total,
+                  f.data_inicio, f.data_fim, f.ativo,
+                  COALESCE(SUM(CASE WHEN p.codigo_projeto <> %s THEN p.valor_destinado END), 0) AS outros
+           FROM financiamento f LEFT JOIN projeto p ON p.id_financiamento = f.id_financiamento
+           WHERE f.ativo = 1 OR f.id_financiamento = %s
+           GROUP BY f.id_financiamento
+           ORDER BY f.agencia, f.programa""", (codigo_projeto or "", id_atual or 0))
+    return [{"id": f["id_financiamento"], "programa": f["programa"], "agencia": f["agencia"],
+             "tipo_fomento": f["tipo_fomento"], "valor_total": str(f["valor_total"]),
+             "disponivel": str(f["valor_total"] - Decimal(f["outros"])),
+             "vigencia": f"{data_br(f['data_inicio'])} a {data_br(f['data_fim'])}",
+             "ativo": bool(f["ativo"])} for f in lista]
+
+
+def _opcoes_formulario(codigo_projeto=None, id_financiamento=None):
     participantes = consultar(
         "SELECT cpf, nome, tipo, email_institucional, ativo FROM participante ORDER BY nome")
     admins = consultar(
@@ -58,6 +79,7 @@ def _opcoes_formulario():
     for p in participantes:
         p["ativo"] = bool(p["ativo"])
     return {"participantes": participantes, "admins": admins,
+            "financiamentos": _financiamentos_disponiveis(codigo_projeto, id_financiamento),
             "agencias": _sugestoes("agencia", AGENCIAS_SUGERIDAS),
             "tipos_fomento": _sugestoes("tipo_fomento", TIPOS_FOMENTO_SUGERIDOS)}
 
@@ -70,7 +92,8 @@ def novo_projeto():
         "projeto": {"codigo_projeto": "", "titulo_projeto": "", "descricao": "",
                     "data_inicio": "", "data_fim": "", "situacao": EM_ANDAMENTO,
                     "cpf_coordenador": "", "ativo": True},
-        "equipe": [], "producoes": [], "financiamentos": [],
+        "equipe": [], "producoes": [],
+        "financiamento": {"id": None, "valor_destinado": ""},
         "admins": [g.admin["cpf"]],
     }
     return render_template("admin/projeto_form.html", dados=dados, opcoes=_opcoes_formulario())
@@ -81,7 +104,7 @@ def novo_projeto():
 def editar_projeto(codigo):
     projeto = carregar_projeto(codigo)
     exigir_designacao(codigo)
-    equipe, producoes, financiamentos = detalhes_projeto(codigo, incluir_inativos=True)
+    equipe, producoes, _financiamento = detalhes_projeto(codigo, incluir_inativos=True)
     designados = [l["cpf_admin"] for l in consultar(
         "SELECT cpf_admin FROM designacao WHERE codigo_projeto = %s", (codigo,))]
     dados = {
@@ -103,15 +126,14 @@ def editar_projeto(codigo):
                        "tipo": p["tipo_producao"], "ano": p["ano_publicacao"],
                        "meio": p["meio_divulgacao"], "ativo": bool(p["ativo"]),
                        "autores": [a["cpf"] for a in p["autores"]]} for p in producoes],
-        "financiamentos": [{"programa": f["programa"], "agencia": f["agencia"],
-                            "tipo_fomento": f["tipo_fomento"],
-                            "valor_total": str(f["valor_total"]).replace(".", ","),
-                            "data_inicio": data_iso(f["data_inicio"]),
-                            "data_fim": data_iso(f["data_fim"]),
-                            "ativo": bool(f["ativo"])} for f in financiamentos],
+        "financiamento": {
+            "id": projeto["id_financiamento"],
+            "valor_destinado": str(projeto["valor_destinado"]).replace(".", ",") if projeto["id_financiamento"] else "",
+        },
         "admins": designados,
     }
-    return render_template("admin/projeto_form.html", dados=dados, opcoes=_opcoes_formulario())
+    return render_template("admin/projeto_form.html", dados=dados,
+                           opcoes=_opcoes_formulario(codigo, projeto["id_financiamento"]))
 
 
 # ---------------------------------------------------------------- validação
@@ -234,46 +256,10 @@ def _validar(dados, modo, codigo_original):
             "ativo": bool(prod.get("ativo", True)),
         })
 
-    # Financiamentos (RF08, RN13): cada um pertence a este projeto; chave = (codigo_projeto, programa)
-    ja_cadastrados = set()
-    if modo == "editar":
-        ja_cadastrados = {l["programa"].casefold() for l in consultar(
-            "SELECT programa FROM financiamento WHERE codigo_projeto = %s", (codigo,))}
-    financiamentos, programas = [], set()
-    for i, fin in enumerate(dados.get("financiamentos") or [], start=1):
-        programa = (fin.get("programa") or "").strip()
-        existente = bool(fin.get("existente"))
-        rotulo = programa or f"financiamento {i}"
-        if not programa:
-            erros.add(f"Financiamento {i}: informe o programa (ele identifica o financiamento no projeto).")
-        elif len(programa) > 100:
-            erros.add(f"Financiamento {i}: o programa deve ter no máximo 100 caracteres.")
-        elif programa.casefold() in programas:
-            erros.add(f"O programa '{programa}' aparece mais de uma vez neste projeto.")
-        elif existente and programa.casefold() not in ja_cadastrados:
-            erros.add(f"O financiamento '{programa}' não existe mais neste projeto. Recarregue a página.")
-        elif not existente and programa.casefold() in ja_cadastrados:
-            erros.add(f"Já existe um financiamento do programa '{programa}' neste projeto.")
-        programas.add(programa.casefold())
-        agencia = (fin.get("agencia") or "").strip()
-        tipo_fomento = (fin.get("tipo_fomento") or "").strip()
-        if not agencia or len(agencia) > 100:
-            erros.add(f"Informe a agência financiadora de '{rotulo}' (até 100 caracteres).")
-        if not tipo_fomento or len(tipo_fomento) > 50:
-            erros.add(f"Informe o tipo de fomento de '{rotulo}' (até 50 caracteres).")
-        valor = para_decimal(fin.get("valor_total"))
-        if valor is None or valor <= 0:
-            erros.add(f"Informe um valor total maior que zero para '{rotulo}'.")
-        f_inicio, f_fim = para_data(fin.get("data_inicio")), para_data(fin.get("data_fim"))
-        if not f_inicio or not f_fim:
-            erros.add(f"Informe o período de vigência de '{rotulo}'.")
-        elif f_fim <= f_inicio:
-            erros.add(f"O fim da vigência de '{rotulo}' deve ser posterior ao início.")
-        financiamentos.append({
-            "programa": programa, "existente": existente, "agencia": agencia,
-            "tipo_fomento": tipo_fomento, "valor": valor, "inicio": f_inicio, "fim": f_fim,
-            "ativo": bool(fin.get("ativo", True)) if existente else True,
-        })
+    # Financiamento (RF08, RN13, RN14): o projeto é apoiado por nenhum, um ou vários financiamento,
+    # escolhido entre os cadastrados ou cadastrado aqui mesmo; o valor destinado é 0 sem financiamento.
+    financiamento = _validar_financiamento_do_projeto(dados.get("financiamento") or {}, modo,
+                                                      codigo, codigo_original, erros)
 
     admins = list(dict.fromkeys(dados.get("admins") or []))
     if modo == "novo" and g.admin["cpf"] not in admins:
@@ -288,7 +274,56 @@ def _validar(dados, modo, codigo_original):
     projeto = {"codigo": codigo, "titulo": titulo, "descricao": descricao, "inicio": inicio,
                "fim": fim, "situacao": situacao, "cpf_coordenador": cpf_coord,
                "ativo": bool(p.get("ativo", True))}
-    return erros, projeto, equipe, producoes, financiamentos, admins
+    return erros, projeto, equipe, producoes, financiamento, admins
+
+
+def _validar_financiamento_do_projeto(fin, modo, codigo, codigo_original, erros):
+    resultado = {"id": None, "novo": None, "valor_destinado": Decimal("0.00")}
+    escolha = fin.get("modo")
+    if escolha == "nenhum":
+        return resultado
+    if escolha not in ("existente", "novo"):
+        erros.add("Escolha o financiamento do projeto ou a opção 'Sem financiamento'.")
+        return resultado
+    valor = para_decimal(fin.get("valor_destinado"))
+    if valor is None or valor <= 0:
+        erros.add("Informe o valor destinado ao projeto (maior que zero).")
+        valor = None
+    if escolha == "existente":
+        try:
+            id_fin = int(fin.get("id"))
+        except (TypeError, ValueError):
+            id_fin = None
+        id_atual = None
+        if modo == "editar":
+            id_atual = consultar("SELECT id_financiamento FROM projeto WHERE codigo_projeto = %s",
+                                 (codigo_original,), um=True)["id_financiamento"]
+        # FOR UPDATE: trava o financiamento até o fim da gravação, para a soma da RN14 não mudar no meio
+        f = consultar("""SELECT id_financiamento, programa, valor_total, ativo FROM financiamento
+                         WHERE id_financiamento = %s FOR UPDATE""", (id_fin,), um=True) if id_fin else None
+        if f is None:
+            erros.add("O financiamento escolhido não existe. Recarregue a página.")
+            return resultado
+        if not f["ativo"] and id_fin != id_atual:
+            erros.add(f"O financiamento '{f['programa']}' está inativo e não pode ser escolhido.")
+        if valor is not None:
+            outros = Decimal(consultar(
+                """SELECT COALESCE(SUM(valor_destinado), 0) AS soma FROM projeto
+                   WHERE id_financiamento = %s AND codigo_projeto <> %s""", (id_fin, codigo or ""), um=True)["soma"])
+            disponivel = f["valor_total"] - outros
+            if valor > disponivel:
+                erros.add(f"RN14: o valor destinado ({moeda(valor)}) ultrapassa o saldo do financiamento "
+                          f"'{f['programa']}' ({moeda(disponivel)} disponíveis de {moeda(f['valor_total'])}).")
+        resultado["id"] = id_fin
+    else:
+        novo, erros_novo = validar_financiamento(fin.get("novo") or {})
+        for e in erros_novo:
+            erros.add(f"Novo financiamento: {e}")
+        if valor is not None and novo["valor_total"] is not None and valor > novo["valor_total"]:
+            erros.add("RN14: o valor destinado não pode ser maior que o valor total do novo financiamento.")
+        resultado["novo"] = novo
+    resultado["valor_destinado"] = valor
+    return resultado
 
 
 @bp.route("/projetos/salvar", methods=["POST"])
@@ -303,22 +338,32 @@ def salvar_projeto():
         carregar_projeto(codigo_original)
         exigir_designacao(codigo_original)
 
-    erros, projeto, equipe, producoes, financiamentos, admins = _validar(dados, modo, codigo_original)
+    erros, projeto, equipe, producoes, financiamento, admins = _validar(dados, modo, codigo_original)
     codigo = projeto["codigo"]
     try:
         if erros:
             rollback()
             return jsonify(ok=False, erros=erros), 422
 
+        # financiamento cadastrado no próprio formulário: entra antes, porque o projeto aponta para ele
+        if financiamento["novo"]:
+            n = financiamento["novo"]
+            financiamento["id"] = executar(
+                """INSERT INTO financiamento (programa, agencia, tipo_fomento, valor_total, data_inicio,
+                       data_fim, ativo) VALUES (%s, %s, %s, %s, %s, %s, 1)""",
+                (n["programa"], n["agencia"], n["tipo_fomento"], n["valor_total"], n["data_inicio"], n["data_fim"]))
+
         valores = (projeto["titulo"], projeto["descricao"], projeto["inicio"], projeto["fim"],
-                   projeto["situacao"], projeto["cpf_coordenador"], projeto["ativo"])
+                   projeto["situacao"], projeto["cpf_coordenador"], financiamento["id"],
+                   financiamento["valor_destinado"], projeto["ativo"])
         if modo == "novo":
-            executar("""INSERT INTO projeto (titulo_projeto, descricao, data_inicio, data_fim,
-                            situacao, cpf_coordenador, ativo, codigo_projeto)
-                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""", valores + (codigo,))
+            executar("""INSERT INTO projeto (titulo_projeto, descricao, data_inicio, data_fim, situacao,
+                            cpf_coordenador, id_financiamento, valor_destinado, ativo, codigo_projeto)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""", valores + (codigo,))
         else:
             executar("""UPDATE projeto SET titulo_projeto = %s, descricao = %s, data_inicio = %s,
-                            data_fim = %s, situacao = %s, cpf_coordenador = %s, ativo = %s
+                            data_fim = %s, situacao = %s, cpf_coordenador = %s, id_financiamento = %s,
+                            valor_destinado = %s, ativo = %s
                         WHERE codigo_projeto = %s""", valores + (codigo,))
 
         # Associações: substituídas pelo conteúdo do formulário
@@ -355,19 +400,6 @@ def salvar_projeto():
                 executar("""INSERT INTO autoria (cpf_autor, codigo_projeto, codigo_producao)
                             VALUES (%s, %s, %s)""", (cpf, codigo, cod_prod))
 
-        # Financiamentos pertencem ao projeto (1:N): atualizados ou criados, nunca excluídos (RN19).
-        # O programa faz parte da chave, por isso não muda depois de cadastrado.
-        for fin in financiamentos:
-            campos = (fin["agencia"], fin["tipo_fomento"], fin["valor"], fin["inicio"], fin["fim"],
-                      fin["ativo"], codigo, fin["programa"])
-            if fin["existente"]:
-                executar("""UPDATE financiamento SET agencia = %s, tipo_fomento = %s, valor_total = %s,
-                                data_inicio = %s, data_fim = %s, ativo = %s
-                            WHERE codigo_projeto = %s AND programa = %s""", campos)
-            else:
-                executar("""INSERT INTO financiamento (agencia, tipo_fomento, valor_total, data_inicio,
-                                data_fim, ativo, codigo_projeto, programa)
-                            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""", campos)
         commit()
     except pymysql.err.IntegrityError as erro:
         rollback()

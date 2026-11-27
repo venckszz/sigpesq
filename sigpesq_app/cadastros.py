@@ -1,15 +1,17 @@
-"""Cadastro de Participantes (RF03, RF14) e consulta de Financiamentos (RF13).
+"""Cadastro de Participantes (RF03, RF14) e de Financiamentos (RF05, RF13, RF16).
 
-Financiamentos pertencem a um projeto (1:N) e são cadastrados no formulário do projeto (admin.py)."""
+Um financiamento pode apoiar vários projetos (1:N); o vínculo e o valor destinado ficam no projeto (admin.py)."""
 
 import re
+from decimal import Decimal
 
 import pymysql
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
 from .auth import login_obrigatorio
 from .db import commit, consultar, executar, rollback
-from .rotulos import DOCENTE, TECNICO_ADMINISTRATIVO, TIPOS_PARTICIPANTE, codigo, somente_digitos
+from .rotulos import (AGENCIAS_SUGERIDAS, DOCENTE, TECNICO_ADMINISTRATIVO, TIPOS_FOMENTO_SUGERIDOS,
+                      TIPOS_PARTICIPANTE, codigo, data_iso, moeda, para_data, para_decimal, somente_digitos)
 
 bp = Blueprint("cadastros", __name__, url_prefix="/admin")
 
@@ -115,6 +117,52 @@ def editar_participante(cpf):
 
 
 # ---------------------------------------------------------------- financiamentos
+# 1:N: um financiamento pode apoiar vários projetos; cada projeto tem no máximo um (projeto.id_financiamento)
+# e o valor destinado a ele (projeto.valor_destinado). RN14: a soma destinada não passa do valor total.
+
+def destinado_a_projetos(id_fin, exceto_projeto=None):
+    """Soma do valor destinado pelos projetos apoiados por este financiamento (RN14)."""
+    return Decimal(consultar(
+        """SELECT COALESCE(SUM(valor_destinado), 0) AS soma FROM projeto
+           WHERE id_financiamento = %s AND codigo_projeto <> %s""",
+        (id_fin, exceto_projeto or ""), um=True)["soma"])
+
+
+def validar_financiamento(origem, id_fin=None):
+    """Valida os dados de um financiamento (tela de financiamentos ou cadastro rápido no projeto).
+
+    Devolve (dados, erros); em dados, valor_total é Decimal e as datas são date (ou None se inválidos)."""
+    dados = {
+        "programa": (origem.get("programa") or "").strip(),
+        "agencia": (origem.get("agencia") or "").strip(),
+        "tipo_fomento": (origem.get("tipo_fomento") or "").strip(),
+        "valor_total": para_decimal(origem.get("valor_total")),
+        "data_inicio": para_data(origem.get("data_inicio")),
+        "data_fim": para_data(origem.get("data_fim")),
+    }
+    erros = []
+    if not dados["programa"] or len(dados["programa"]) > 100:
+        erros.append("Informe o programa (até 100 caracteres), por exemplo PIBIC 2026.")
+    if not dados["agencia"] or len(dados["agencia"]) > 100:
+        erros.append("Informe a agência financiadora (até 100 caracteres).")
+    if not dados["tipo_fomento"] or len(dados["tipo_fomento"]) > 50:
+        erros.append("Informe o tipo de fomento (até 50 caracteres).")
+    if dados["valor_total"] is None or dados["valor_total"] <= 0:
+        erros.append("Informe um valor total maior que zero.")
+    if not dados["data_inicio"] or not dados["data_fim"]:
+        erros.append("Informe o período de vigência.")
+    elif dados["data_fim"] <= dados["data_inicio"]:
+        erros.append("O fim da vigência deve ser posterior ao início.")
+    if dados["programa"] and dados["agencia"] and consultar(
+            """SELECT 1 FROM financiamento WHERE agencia = %s AND programa = %s
+               AND id_financiamento <> %s""", (dados["agencia"], dados["programa"], id_fin or 0), um=True):
+        erros.append(f"Já existe o financiamento '{dados['programa']}' da agência {dados['agencia']}.")
+    if id_fin and dados["valor_total"] is not None:
+        destinado = destinado_a_projetos(id_fin)
+        if dados["valor_total"] < destinado:
+            erros.append(f"RN14: já há {moeda(destinado)} destinados a projetos; o valor total não pode ser menor.")
+    return dados, erros
+
 
 @bp.route("/financiamentos")
 @login_obrigatorio
@@ -124,9 +172,16 @@ def financiamentos():
     if agencia:
         where, params = "WHERE f.agencia = %s", [agencia]
     lista = consultar(
-        f"""SELECT f.*, p.titulo_projeto
-            FROM financiamento f JOIN projeto p ON p.codigo_projeto = f.codigo_projeto
-            {where} ORDER BY f.agencia, f.data_inicio DESC, f.codigo_projeto""", params)
+        f"""SELECT f.*, COALESCE(SUM(p.valor_destinado), 0) AS destinado,
+                   COUNT(p.codigo_projeto) AS n_projetos
+            FROM financiamento f LEFT JOIN projeto p ON p.id_financiamento = f.id_financiamento
+            {where} GROUP BY f.id_financiamento
+            ORDER BY f.agencia, f.data_inicio DESC, f.programa""", params)
+    projetos = consultar(
+        """SELECT id_financiamento, codigo_projeto, titulo_projeto, valor_destinado FROM projeto
+           WHERE id_financiamento IS NOT NULL ORDER BY titulo_projeto""")
+    for fin in lista:
+        fin["projetos"] = [p for p in projetos if p["id_financiamento"] == fin["id_financiamento"]]
     # RF13: total por agência
     totais = consultar(
         f"""SELECT f.agencia, SUM(f.valor_total) AS total, COUNT(*) AS n
@@ -134,3 +189,68 @@ def financiamentos():
     agencias = [l["agencia"] for l in consultar("SELECT DISTINCT agencia FROM financiamento ORDER BY agencia")]
     return render_template("admin/financiamentos.html", financiamentos=lista, totais=totais,
                            agencias=agencias, agencia=agencia)
+
+
+def _gravar_financiamento(id_fin=None):
+    dados, erros = validar_financiamento(request.form, id_fin)
+    ativo = request.form.get("ativo", "1") == "1"
+    if not erros:
+        campos = (dados["programa"], dados["agencia"], dados["tipo_fomento"], dados["valor_total"],
+                  dados["data_inicio"], dados["data_fim"], ativo)
+        try:
+            if id_fin:
+                executar("""UPDATE financiamento SET programa = %s, agencia = %s, tipo_fomento = %s,
+                                valor_total = %s, data_inicio = %s, data_fim = %s, ativo = %s
+                            WHERE id_financiamento = %s""", campos + (id_fin,))
+            else:
+                executar("""INSERT INTO financiamento (programa, agencia, tipo_fomento, valor_total,
+                                data_inicio, data_fim, ativo) VALUES (%s, %s, %s, %s, %s, %s, %s)""", campos)
+            commit()
+            return None
+        except pymysql.err.IntegrityError as erro:
+            rollback()
+            erros.append(f"O banco recusou os dados: {erro.args[-1]}")
+    # devolve o formulário preenchido com o que foi digitado
+    tela = {campo: request.form.get(campo, "") for campo in
+            ("programa", "agencia", "tipo_fomento", "valor_total", "data_inicio", "data_fim")}
+    tela["ativo"] = ativo
+    return tela, erros
+
+
+def _render_form_financiamento(dados, erros, novo):
+    return render_template("admin/financiamento_form.html", dados=dados, erros=erros, novo=novo,
+                           agencias=AGENCIAS_SUGERIDAS, tipos=TIPOS_FOMENTO_SUGERIDOS)
+
+
+@bp.route("/financiamentos/novo", methods=["GET", "POST"])
+@login_obrigatorio
+def novo_financiamento():
+    dados, erros = {"programa": "", "agencia": "", "tipo_fomento": "", "valor_total": "",
+                    "data_inicio": "", "data_fim": "", "ativo": True}, []
+    if request.method == "POST":
+        resultado = _gravar_financiamento()
+        if resultado is None:
+            flash("Financiamento cadastrado. Ele já pode ser escolhido no cadastro de projetos.", "sucesso")
+            return redirect(url_for("cadastros.financiamentos"))
+        dados, erros = resultado
+    return _render_form_financiamento(dados, erros, novo=True)
+
+
+@bp.route("/financiamentos/<int:id_fin>/editar", methods=["GET", "POST"])
+@login_obrigatorio
+def editar_financiamento(id_fin):
+    original = consultar("SELECT * FROM financiamento WHERE id_financiamento = %s", (id_fin,), um=True)
+    if original is None:
+        abort(404)
+    dados = dict(original, valor_total=str(original["valor_total"]).replace(".", ","),
+                 data_inicio=data_iso(original["data_inicio"]), data_fim=data_iso(original["data_fim"]),
+                 ativo=bool(original["ativo"]))
+    erros = []
+    if request.method == "POST":
+        resultado = _gravar_financiamento(id_fin)
+        if resultado is None:
+            flash("Financiamento atualizado.", "sucesso")
+            return redirect(url_for("cadastros.financiamentos"))
+        dados, erros = resultado
+    dados["destinado"] = destinado_a_projetos(id_fin)
+    return _render_form_financiamento(dados, erros, novo=False)

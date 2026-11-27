@@ -17,6 +17,19 @@ CREATE TABLE administrador (
     CONSTRAINT fk_cpf_admin FOREIGN KEY (cpf) REFERENCES participante(cpf)
 );
 
+CREATE TABLE financiamento (
+	id_financiamento int AUTO_INCREMENT PRIMARY KEY,
+    programa varchar(100) NOT NULL,
+    agencia varchar(100) NOT NULL,
+    tipo_fomento varchar(50) NOT NULL,
+    valor_total decimal(12,2) NOT NULL CHECK (valor_total > 0),
+    data_inicio date NOT NULL,
+    data_fim date NOT NULL,
+    ativo boolean NOT NULL DEFAULT 1,
+    CONSTRAINT uq_financiamento_agencia_programa UNIQUE (agencia, programa),
+    CHECK (data_fim > data_inicio)
+);
+
 CREATE TABLE projeto (
 	codigo_projeto varchar(8) PRIMARY KEY,
     titulo_projeto varchar(255) NOT NULL,
@@ -25,8 +38,13 @@ CREATE TABLE projeto (
     data_fim date NOT NULL,
     situacao int NOT NULL,
     cpf_coordenador char(11) NOT NULL,
+    id_financiamento int,
+    valor_destinado decimal(12,2) NOT NULL DEFAULT 0,
     ativo boolean NOT NULL DEFAULT 1,
     CONSTRAINT fk_projeto_coordenador FOREIGN KEY (cpf_coordenador) REFERENCES participante(cpf),
+    CONSTRAINT fk_projeto_financiamento FOREIGN KEY (id_financiamento) REFERENCES financiamento(id_financiamento),
+    CHECK (valor_destinado >= 0),
+    CHECK (id_financiamento IS NOT NULL OR valor_destinado = 0),
     CHECK (data_fim > data_inicio)
 );
 
@@ -41,19 +59,6 @@ CREATE TABLE vinculo (
     CONSTRAINT fk_vinculo_projeto FOREIGN KEY (codigo_projeto) REFERENCES projeto(codigo_projeto)
 );
 
-CREATE TABLE financiamento (
-	codigo_projeto varchar(8),
-    programa varchar(100),
-    agencia varchar(100) NOT NULL,
-    tipo_fomento varchar(50) NOT NULL,
-    valor_total decimal(12,2) NOT NULL CHECK (valor_total > 0),
-    data_inicio date NOT NULL,
-    data_fim date NOT NULL,
-    ativo boolean NOT NULL DEFAULT 1,
-    PRIMARY KEY (codigo_projeto, programa),
-    CONSTRAINT fk_financiamento_projeto FOREIGN KEY (codigo_projeto) REFERENCES projeto(codigo_projeto),
-    CHECK (data_fim > data_inicio)
-);
 
 CREATE TABLE producao_cientifica (
 	codigo_projeto varchar(8),

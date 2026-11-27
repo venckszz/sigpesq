@@ -7,9 +7,10 @@
     <form method="get"><label class="rotulo" for="agencia">Agência</label>
       <select class="campo" id="agencia" name="agencia" data-enviar-ao-mudar style="min-width:180px"><option value="">Todas</option>
         {% for a in agencias %}<option {{ 'selected' if a == agencia }}>{{ a }}</option>{% endfor %}</select></form>
+    <a class="botao" href="{{ url_for('cadastros.novo_financiamento') }}">{{ icone('mais') }} Novo financiamento</a>
   </div>
 </div>
-<p class="ajuda anima">Cada financiamento pertence a um único projeto. Para cadastrar ou alterar um financiamento, edite o projeto ao qual ele pertence.</p>
+<p class="ajuda anima">Um financiamento pode apoiar vários projetos, total ou parcialmente. O valor destinado a cada projeto é informado no cadastro do projeto.</p>
 
 {% if totais %}
 <div class="resumo-agencias">
@@ -24,18 +25,28 @@
 
 <div class="tabela-wrap anima" style="--i:2">
   <table class="tabela">
-    <thead><tr><th>Agência</th><th>Tipo de fomento</th><th>Programa</th><th>Projeto</th><th>Vigência</th><th class="num">Valor total</th><th>Status</th></tr></thead>
+    <thead><tr><th>Agência</th><th>Programa</th><th>Tipo de fomento</th><th>Vigência</th><th class="num">Valor total</th><th>Destinado a projetos</th><th>Status</th><th><span class="sr-only">Ações</span></th></tr></thead>
     <tbody>
     {% for f in financiamentos %}
+      {% set uso = (f.destinado / f.valor_total * 100) if f.valor_total else 0 %}
       <tr>
-        <td><strong>{{ f.agencia }}</strong></td><td>{{ f.tipo_fomento }}</td><td>{{ f.programa }}</td>
-        <td><a href="{{ url_for('publico.projeto', codigo=f.codigo_projeto, aba='financiamento') }}">{{ f.codigo_projeto }} - {{ f.titulo_projeto }}</a></td>
+        <td><strong>{{ f.agencia }}</strong></td><td>{{ f.programa }}</td><td>{{ f.tipo_fomento }}</td>
         <td style="white-space:nowrap">{{ f.data_inicio|data_br }} a {{ f.data_fim|data_br }}</td>
         <td class="num">{{ f.valor_total|moeda }}</td>
+        <td>{{ f.destinado|moeda }} <span class="ajuda">({{ f.n_projetos }} projeto{{ 's' if f.n_projetos != 1 }})</span>
+          <div class="barra-uso"><span class="{{ 'cheia' if uso >= 99.99 }}" style="width:{{ [uso, 100]|min }}%"></span></div>
+          {% if f.projetos %}
+          <details style="margin-top:6px"><summary class="ajuda" style="cursor:pointer">ver projetos</summary>
+            <ul style="margin:6px 0 0; padding-left:18px; font-size:13px">
+              {% for p in f.projetos %}<li><a href="{{ url_for('publico.projeto', codigo=p.codigo_projeto, aba='financiamento') }}">{{ p.codigo_projeto }} - {{ p.titulo_projeto }}</a>: {{ p.valor_destinado|moeda }}</li>{% endfor %}
+            </ul></details>
+          {% endif %}
+        </td>
         <td>{% if f.ativo %}<span class="selo ok">Ativo</span>{% else %}<span class="selo">Inativo</span>{% endif %}</td>
+        <td><a class="icone-botao" href="{{ url_for('cadastros.editar_financiamento', id_fin=f.id_financiamento) }}" title="Editar financiamento">{{ icone('lapis', 16) }}</a></td>
       </tr>
     {% else %}
-      <tr><td colspan="7" class="vazio">Nenhum financiamento cadastrado.</td></tr>
+      <tr><td colspan="8" class="vazio">Nenhum financiamento cadastrado.</td></tr>
     {% endfor %}
     </tbody>
   </table>

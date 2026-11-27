@@ -1,4 +1,4 @@
-/* Formulário de cadastro/edição de projeto: equipe, produções, financiamentos e designação */
+/* Formulário de cadastro/edição de projeto: equipe, produções, financiamento e designação */
 (function () {
   "use strict";
   const $ = (sel, raiz = document) => raiz.querySelector(sel);
@@ -13,7 +13,6 @@
 
   const corpoEquipe = $("#corpo-equipe");
   const listaProducoes = $("#lista-producoes");
-  const listaFin = $("#lista-financiamentos");
   const selCoord = $("#cpf_coordenador");
   const dataInicio = $("#data_inicio");
 
@@ -156,44 +155,53 @@
     setTimeout(() => c(bloco, "titulo").focus({ preventScroll: true }), 300);
   });
 
-  /* ------------------------------------------------------------------ financiamentos (1:N) */
-  function adicionarFin(f = {}) {
-    const bloco = clonar("tpl-financiamento");
-    const existente = Boolean(f.programa);
-    bloco.dataset.existente = existente ? "1" : "";
-    for (const campo of ["programa", "agencia", "tipo_fomento", "valor_total", "data_inicio", "data_fim"]) {
-      c(bloco, campo).value = f[campo] || "";
-    }
-    const rotulo = c(bloco, "rotulo");
-    const atualizarRotulo = () => {
-      const partes = [c(bloco, "agencia").value.trim(), c(bloco, "programa").value.trim()].filter(Boolean);
-      rotulo.textContent = partes.join(" - ") || "Novo financiamento";
-    };
-    ["programa", "agencia"].forEach((campo) => c(bloco, campo).addEventListener("input", atualizarRotulo));
-    atualizarRotulo();
+  /* ------------------------------------------------------------------ financiamento (1:N, RN14) */
+  // um financiamento pode apoiar vários projetos; o projeto escolhe no máximo um e informa o valor destinado
+  const finEscolha = $("#fin-escolha");
+  const finValorCaixa = $("#fin-valor-caixa");
+  const finValor = $("#fin-valor");
+  const finResumo = $("#fin-resumo");
+  const finSaldo = $("#fin-saldo");
+  const finNovo = $("#fin-novo");
+  const reais = (v) => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const finPorId = new Map(opcoes.financiamentos.map((f) => [String(f.id), f]));
 
-    if (existente) {
-      // o programa faz parte da chave (codigo_projeto, programa): não muda depois de salvo
-      c(bloco, "programa").readOnly = true;
-      c(bloco, "programa").title = "O programa identifica o financiamento e não pode ser alterado.";
-      $("[data-so-existente]", bloco).hidden = false;
-      $("[data-so-nova]", bloco).hidden = true;
-      const ativo = c(bloco, "ativo");
-      ativo.checked = f.ativo !== false;
-      bloco.classList.toggle("inativa", !ativo.checked);
-      ativo.addEventListener("change", () => bloco.classList.toggle("inativa", !ativo.checked));
-    } else {
-      $("[data-remover]", bloco).addEventListener("click", () => remover(bloco));
-    }
-    listaFin.append(bloco);
-    return bloco;
-  }
-  dados.financiamentos.forEach(adicionarFin);
-  $("#add-financiamento").addEventListener("click", () => {
-    const bloco = adicionarFin();
-    bloco.scrollIntoView({ behavior: "smooth", block: "center" });
-    setTimeout(() => c(bloco, "programa").focus({ preventScroll: true }), 300);
+  opcoes.financiamentos.forEach((f) => {
+    const texto = `${f.agencia} - ${f.programa} - saldo ${reais(f.disponivel)}${f.ativo ? "" : " (inativo)"}`;
+    $("#fin-cadastrados").append(new Option(texto, String(f.id)));
   });
+  if (!opcoes.financiamentos.length) $("#fin-cadastrados").label = "Nenhum financiamento cadastrado";
+
+  function atualizarFinanciamento() {
+    const escolha = finEscolha.value;
+    const f = finPorId.get(escolha);
+    finValorCaixa.hidden = escolha === "nenhum";
+    finNovo.hidden = escolha !== "novo";
+    finResumo.textContent = f ? `${f.tipo_fomento} - valor total ${reais(f.valor_total)} - vigência ${f.vigencia}` : "";
+    finSaldo.textContent = f ? `Disponível para este projeto: ${reais(f.disponivel)} (RN14).`
+      : escolha === "novo" ? "Não pode passar do valor total do novo financiamento (RN14)." : "";
+  }
+  finEscolha.value = dados.financiamento.id ? String(dados.financiamento.id) : "nenhum";
+  finValor.value = dados.financiamento.valor_destinado || "";
+  finEscolha.addEventListener("change", () => {
+    atualizarFinanciamento();
+    if (finEscolha.value === "novo") setTimeout(() => $("#fin-programa").focus(), 50);
+    else if (finEscolha.value !== "nenhum") finValor.focus();
+  });
+  atualizarFinanciamento();
+
+  function coletarFinanciamento() {
+    const escolha = finEscolha.value;
+    const modo = escolha === "nenhum" || escolha === "novo" ? escolha : "existente";
+    const v = (id) => $("#" + id).value;
+    return {
+      modo, id: modo === "existente" ? escolha : null, valor_destinado: finValor.value,
+      novo: modo === "novo" ? {
+        programa: v("fin-programa"), agencia: v("fin-agencia"), tipo_fomento: v("fin-tipo"),
+        valor_total: v("fin-total"), data_inicio: v("fin-inicio"), data_fim: v("fin-fim"),
+      } : null,
+    };
+  }
 
   /* ------------------------------------------------------------------ cabeçalho ao vivo */
   const tituloCab = $("#titulo-cabecalho");
@@ -225,13 +233,7 @@
         ano: c(b, "ano").value, meio: c(b, "meio").value, autores: Array.from(b._autores),
         ativo: b.dataset.codigo ? c(b, "ativo").checked : true,
       })),
-      financiamentos: $$(".bloco-producao", listaFin).filter((b) => !b.classList.contains("linha-saindo")).map((b) => ({
-        existente: b.dataset.existente === "1", programa: c(b, "programa").value,
-        agencia: c(b, "agencia").value, tipo_fomento: c(b, "tipo_fomento").value,
-        valor_total: c(b, "valor_total").value, data_inicio: c(b, "data_inicio").value,
-        data_fim: c(b, "data_fim").value,
-        ativo: b.dataset.existente === "1" ? c(b, "ativo").checked : true,
-      })),
+      financiamento: coletarFinanciamento(),
       admins: $$('input[name="admins"]:checked').map((i) => i.value),
     };
   }

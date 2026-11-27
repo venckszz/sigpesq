@@ -71,12 +71,35 @@
       <div class="acoes" style="margin-top:6px"><button type="button" class="botao fantasma" id="add-producao">{{ icone('mais') }} Adicionar produção</button></div>
     </div>
 
-    {# ----------------------------------------------------- Financiamento (RF08, RN13) #}
+    {# ----------------------------------------------------- Financiamento (RF08, RN13, RN14) #}
+    {# 1:N: um financiamento pode apoiar vários projetos; o projeto tem no máximo um e o valor destinado a ele #}
     <div class="secao">
       <h2>Financiamento</h2>
-      <p class="ajuda">Cada financiamento pertence somente a este projeto e é identificado pelo programa, que não pode ser alterado depois de salvo.</p>
-      <div id="lista-financiamentos"></div>
-      <div class="acoes" style="margin-top:6px"><button type="button" class="botao fantasma" id="add-financiamento">{{ icone('mais') }} Adicionar financiamento</button></div>
+      <p class="ajuda">Um financiamento pode apoiar vários projetos, total ou parcialmente. Escolha um financiamento já cadastrado ou cadastre um novo. Sem financiamento, o valor destinado ao projeto é R$ 0,00.</p>
+      <div class="grade">
+        <div><label class="rotulo" for="fin-escolha">Financiamento que apoia o projeto</label>
+          <select class="campo" id="fin-escolha">
+            <option value="nenhum">Sem financiamento (valor destinado: R$ 0,00)</option>
+            <optgroup label="Financiamentos cadastrados" id="fin-cadastrados"></optgroup>
+            <option value="novo">+ Cadastrar novo financiamento...</option>
+          </select>
+          <div class="ajuda" id="fin-resumo"></div></div>
+        <div id="fin-valor-caixa" hidden><label class="rotulo" for="fin-valor">Valor destinado a este projeto (R$)</label>
+          <input class="campo" id="fin-valor" inputmode="decimal" placeholder="10.000,00">
+          <div class="ajuda" id="fin-saldo"></div></div>
+      </div>
+      <div class="bloco-producao linha-nova" id="fin-novo" hidden style="margin-top:22px">
+        <div class="cabeca"><strong>Novo financiamento</strong></div>
+        <div class="grade">
+          <div><label class="rotulo" for="fin-programa">Programa</label><input class="campo" id="fin-programa" maxlength="100" placeholder="ex.: PIBIC 2026"></div>
+          <div><label class="rotulo" for="fin-agencia">Agência</label><input class="campo" id="fin-agencia" maxlength="100" list="lista-agencias" placeholder="CNPq, FAPES, CAPES..."></div>
+          <div><label class="rotulo" for="fin-tipo">Tipo de fomento</label><input class="campo" id="fin-tipo" maxlength="50" list="lista-tipos-fomento" placeholder="Bolsa, Auxílio, Convênio..."></div>
+          <div><label class="rotulo" for="fin-total">Valor Total (R$)</label><input class="campo" id="fin-total" inputmode="decimal" placeholder="100.000,00"></div>
+          <div><label class="rotulo" for="fin-inicio">Início da vigência</label><input class="campo" type="date" id="fin-inicio"></div>
+          <div><label class="rotulo" for="fin-fim">Fim da vigência</label><input class="campo" type="date" id="fin-fim"></div>
+        </div>
+        <p class="ajuda">O novo financiamento fica disponível para os outros projetos depois de salvo.</p>
+      </div>
       <datalist id="lista-agencias">{% for a in opcoes.agencias %}<option value="{{ a }}">{% endfor %}</datalist>
       <datalist id="lista-tipos-fomento">{% for t in opcoes.tipos_fomento %}<option value="{{ t }}">{% endfor %}</datalist>
     </div>
@@ -136,25 +159,6 @@
   </div>
 </template>
 
-<template id="tpl-financiamento">
-  <div class="bloco-producao linha-nova">
-    <div class="cabeca">
-      <strong data-c="rotulo">Novo financiamento</strong>
-      <span>
-        <label class="alternar" data-so-existente hidden><input type="checkbox" data-c="ativo" checked> Ativo</label>
-        <button type="button" class="icone-botao remover" data-remover data-so-nova title="Descartar financiamento">{{ icone('lixo', 18) }}</button>
-      </span>
-    </div>
-    <div class="grade">
-      <div><label class="rotulo">Programa</label><input class="campo" data-c="programa" maxlength="100" placeholder="ex.: PIBIC 2026"></div>
-      <div><label class="rotulo">Agência</label><input class="campo" data-c="agencia" maxlength="100" list="lista-agencias" placeholder="CNPq, FAPES, CAPES..."></div>
-      <div><label class="rotulo">Tipo de fomento</label><input class="campo" data-c="tipo_fomento" maxlength="50" list="lista-tipos-fomento" placeholder="Bolsa, Auxílio, Convênio..."></div>
-      <div><label class="rotulo">Valor Total (R$)</label><input class="campo" data-c="valor_total" inputmode="decimal" placeholder="100.000,00"></div>
-      <div><label class="rotulo">Início da vigência</label><input class="campo" type="date" data-c="data_inicio"></div>
-      <div><label class="rotulo">Fim da vigência</label><input class="campo" type="date" data-c="data_fim"></div>
-    </div>
-  </div>
-</template>
 
 <script type="application/json" id="dados-form">{{ {'dados': dados, 'opcoes': opcoes, 'tipos': TIPOS_PARTICIPANTE, 'funcoes': {'coordenador': COORDENADOR, 'bolsista': BOLSISTA}}|tojson }}</script>
 {% endblock %}

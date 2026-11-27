@@ -60,7 +60,7 @@ def buscar_projetos(filtros, ordem="titulo", pagina=1, somente_designados_de=Non
         params.append(f"%{filtros['participante']}%")
     if filtros.get("agencia"):
         condicoes.append("""EXISTS (SELECT 1 FROM financiamento f
-                WHERE f.codigo_projeto = p.codigo_projeto AND f.agencia = %s AND f.ativo = 1)""")
+                WHERE f.id_financiamento = p.id_financiamento AND f.agencia = %s AND f.ativo = 1)""")
         params.append(filtros["agencia"])
 
     where = ("WHERE " + " AND ".join(condicoes)) if condicoes else ""
@@ -143,11 +143,11 @@ def detalhes_projeto(codigo, incluir_inativos=False):
            WHERE au.codigo_projeto = %s ORDER BY pa.nome""", (codigo,))
     for producao in producoes:
         producao["autores"] = [a for a in autores if a["codigo_producao"] == producao["codigo_producao"]]
-    financiamentos = consultar(
-        f"""SELECT f.* FROM financiamento f
-            WHERE f.codigo_projeto = %s {filtro_ativo}
-            ORDER BY f.agencia, f.data_inicio""", (codigo,))
-    return equipe, producoes, financiamentos
+    # 1:N: o projeto é apoiado por no máximo um financiamento (projeto.id_financiamento)
+    financiamento = consultar(
+        f"""SELECT f.* FROM financiamento f JOIN projeto p ON p.id_financiamento = f.id_financiamento
+            WHERE p.codigo_projeto = %s {'' if incluir_inativos else 'AND f.ativo = 1'}""", (codigo,), um=True)
+    return equipe, producoes, financiamento
 
 
 @bp.route("/projeto/<codigo>")
@@ -155,10 +155,10 @@ def projeto(codigo):
     dados = carregar_projeto(codigo)
     if not dados["ativo"] and g.admin is None:
         abort(404)
-    equipe, producoes, financiamentos = detalhes_projeto(codigo)
+    equipe, producoes, financiamento = detalhes_projeto(codigo)
     return render_template(
         "projeto.html", projeto=dados, equipe=equipe, producoes=producoes,
-        financiamentos=financiamentos, editavel=pode_editar(codigo),
+        financiamento=financiamento, editavel=pode_editar(codigo),
         aba=request.args.get("aba", "informacoes"))
 
 
@@ -168,7 +168,7 @@ def relatorio(codigo):
     dados = carregar_projeto(codigo)
     if not dados["ativo"] and g.admin is None:
         abort(404)
-    equipe, producoes, financiamentos = detalhes_projeto(codigo)
+    equipe, producoes, financiamento = detalhes_projeto(codigo)
     return render_template(
         "relatorio.html", projeto=dados, equipe=equipe, producoes=producoes,
-        financiamentos=financiamentos)
+        financiamento=financiamento)

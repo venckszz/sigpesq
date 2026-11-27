@@ -317,6 +317,12 @@ table.tabela { width: 100%; border-collapse: collapse; font-size: 14px; }
 .resumo-agencias .cartao { padding: 14px 18px; min-width: 170px; }
 .resumo-agencias .valor { font-size: 20px; font-weight: 600; color: var(--azul); }
 
+/* barra de uso de financiamento (quanto do valor total já foi destinado a projetos) */
+.barra-uso { height: 6px; background: #e6eaf2; border-radius: 6px; overflow: hidden; margin-top: 6px; min-width: 120px; }
+.barra-uso span { display: block; height: 100%; background: var(--azul-claro); border-radius: 6px; transform-origin: left; animation: crescer 900ms var(--curva) both; }
+.barra-uso span.cheia { background: var(--laranja); }
+@keyframes crescer { from { transform: scaleX(0); } }
+
 /* ------------------------------------------------------------ formulário de projeto */
 .form-projeto .secao { padding: 34px clamp(16px, 4vw, 48px); border-bottom: 1px solid #eceef3; }
 .form-projeto .secao:last-child { border-bottom: 0; }
