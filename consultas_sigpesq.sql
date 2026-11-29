@@ -24,7 +24,7 @@ SELECT pa.nome,
        v.data_entrada, v.data_saida
   FROM vinculo v
   JOIN participante pa ON pa.cpf = v.cpf_participante
- WHERE v.codigo_projeto = 'PRJ001'
+ WHERE v.codigo_projeto = 'PRJ00001'
  ORDER BY v.funcao, pa.nome;
 
 -- 4. Produções vinculadas a um projeto, com os autores (RF12)
@@ -34,7 +34,7 @@ SELECT pc.codigo_producao, pc.titulo_producao,
   JOIN autoria a ON a.codigo_projeto = pc.codigo_projeto
                 AND a.codigo_producao = pc.codigo_producao
   JOIN participante pa ON pa.cpf = a.cpf_autor
- WHERE pc.codigo_projeto = 'PRJ001'
+ WHERE pc.codigo_projeto = 'PRJ00001'
  GROUP BY pc.codigo_projeto, pc.codigo_producao, pc.titulo_producao
  ORDER BY pc.codigo_producao;
 
