@@ -3,27 +3,58 @@
 Programa desenvolvido na disciplina de Banco de Dados I para o case SIGPesq. O objetivo
 foi automatizar o gerenciamento de projetos de uma Universidade fictícia (UFNES).
 
+## Arquivos SQL
+
+| Arquivo | Conteúdo |
+|---|---|
+| `script_sigpesq.sql` | Cria o banco `sigpesq` e as tabelas e insere os dados de exemplo em uma única transação |
+| `consultas_sigpesq.sql` | Consultas apresentadas na Seção 6.3 do documento; executar depois do script principal |
+
+Os dois começam com `SET NAMES utf8mb4;`, para os acentos não serem corrompidos quando o
+cliente está configurado com outro conjunto de caracteres.
+
 ## Como rodar
 
-1. Execute o script no MySQL Workbench (cria o banco `sigpesq` e as tabelas).
+Requisitos: Python 3 e MySQL 8.0.16 ou superior (versões anteriores ignoram as restrições
+`CHECK`). Os scripts foram testados no MySQL 8.0.46.
+
+1. Execute o `script_sigpesq.sql` no MySQL Workbench ou pelo terminal:
+   ```bash
+   mysql -u root -p < script_sigpesq.sql
+   ```
+   O script deve ser executado quando as tabelas ainda não existem. Se já existirem, ele para
+   com o erro `Table 'participante' already exists`. Para recriar do zero, é preciso apagar
+   antes o banco com `DROP DATABASE sigpesq;`. **Atenção:** isso apaga tudo o que foi
+   cadastrado nele.
 2. Na pasta `sigpesq/`:
    ```bash
    python3 -m venv .venv
    source .venv/bin/activate        # fish: source .venv/bin/activate.fish
    pip install -r requirements.txt
-   cp .env.example .env             # ajuste usuário/senha do MySQL e a SECRET_KEY
+   cp .env.example .env             # ajuste usuário/senha do MySQL e a SIGPESQ_SECRET_KEY
    ```
-3. Crie a conta de um administrador (precisa já estar cadastrado como participante
-   **Técnico-Administrativo**, RN20). A senha é pedida no terminal e salva com hash:
+3. Defina a senha de um administrador. Os dados de exemplo já trazem contas, mas só com o hash
+   da senha; o comando abaixo redefine a senha de uma delas (a senha é pedida no terminal):
    ```bash
-   flask --app app criar-admin --cpf 55555555555
+   flask --app app criar-admin --cpf 70853867119
    ```
-4. Designe esse admin a projetos já existentes (pelo script, tabela `designacao`) ou
-   cadastre projetos novos pela interface - quem cadastra é designado automaticamente.
-5. Suba o servidor e abra http://127.0.0.1:5000
+   Nesse exemplo, o login é `thiago.lopes@ufnes.br`, e a conta já está designada a projetos
+   (tabela `designacao`). O mesmo comando cria a conta de outro participante já cadastrado como
+   **Técnico-Administrativo** (RN20). Uma conta nova só altera os projetos aos quais for
+   designada; os projetos cadastrados por ela pela interface são designados automaticamente.
+4. Suba o servidor e abra http://127.0.0.1:5000
    ```bash
    flask --app app run --debug
    ```
+
+## Sobre os dados de exemplo
+
+- Os 10 financiamentos estão com o valor total já distribuído entre os projetos. Para vincular
+  outro projeto a um deles, aumente antes o valor total na tela de financiamentos, ou cadastre
+  um novo financiamento (RN14).
+- Todos os projetos de exemplo têm financiamento, embora ele seja opcional.
+- As listas fechadas (tipo, situação, função e tipo de produção) são gravadas como códigos
+  inteiros. O banco não limita os valores; a validação é feita pela aplicação.
 
 ## Telas
 
@@ -37,8 +68,9 @@ foi automatizar o gerenciamento de projetos de uma Universidade fictícia (UFNES
 | MEUS_PROJETOS_ADM | `/admin/meus-projetos` | admin (projetos designados - RF19) |
 | TELA_CADASTRAR_PROJETO + POPUP_CADASTRAR | `/admin/projetos/novo` | admin |
 | TELA_EDITAR PROJETO + POPUP_ALTERAR | `/admin/projetos/<codigo>/editar` | admin designado (RN21) |
-| *(extra)* Participantes | `/admin/participantes` | admin |
-| *(extra)* Financiamentos (consulta e total por agência - RF13; o cadastro é feito no projeto) | `/admin/financiamentos` | admin |
+| Relatório do projeto | `/projeto/<codigo>/relatorio` | todos (visitante só de projetos ativos) |
+| *(extra)* Participantes | `/admin/participantes`, `/admin/participantes/novo` e `/admin/participantes/<cpf>/editar` | admin |
+| *(extra)* Financiamentos (cadastro, edição e total por agência - RF13; também é possível cadastrar um novo na edição do projeto) | `/admin/financiamentos`, `/admin/financiamentos/novo` e `/admin/financiamentos/<id>/editar` | admin |
 
 ## Imagem da tela de login
 
