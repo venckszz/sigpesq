@@ -244,8 +244,9 @@ def _validar(dados, modo, codigo_original):
             "ativo": bool(prod.get("ativo", True)),
         })
 
-    # Financiamento (RF08, RN13, RN14): o projeto é apoiado por nenhum, um ou vários financiamento,
-    # escolhido entre os cadastrados ou cadastrado aqui mesmo; o valor destinado é 0 sem financiamento.
+    # Financiamento (RF08, RN13, RN14): cada financiamento apoia 0, 1 ou vários projetos, e cada
+    # projeto tem no máximo um, escolhido entre os cadastrados ou cadastrado aqui mesmo; o valor
+    # destinado é 0 sem financiamento.
     financiamento = _validar_financiamento_do_projeto(dados.get("financiamento") or {}, modo,
                                                       codigo, codigo_original, erros)
 
